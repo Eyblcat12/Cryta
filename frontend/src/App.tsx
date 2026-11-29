@@ -696,6 +696,12 @@ function App() {
             setSelectedRequest(null);
             setDecisionModal({ action: 'REJECT', requestId: id });
           }}
+          onCancel={async () => {
+            await api.cancel(selectedRequest.id);
+            setSelectedRequest(null);
+            await loadData();
+            setToast('Đã hủy yêu cầu đang chờ duyệt.');
+          }}
           onClose={() => setSelectedRequest(null)}
         />
       )}
