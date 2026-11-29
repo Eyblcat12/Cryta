@@ -46,6 +46,7 @@ export interface RequestItem {
   submittedAt: string;
   approver?: string;
   emergency?: boolean;
+  creatorId?: string;
   creatorName?: string;
   departmentName?: string;
   targetAssetCode?: string;

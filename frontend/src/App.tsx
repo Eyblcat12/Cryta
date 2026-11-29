@@ -665,7 +665,7 @@ function App() {
               </div>
             </>
           ) : role === 'APPROVER' ? (
-            <ApproverDashboard requests={requests} dashboard={dashboard} searchQuery={globalQuery} onDecision={(action, requestId) => setDecisionModal({ action, requestId })} />
+            <ApproverDashboard requests={requests} dashboard={dashboard} searchQuery={globalQuery} currentUserId={user.id} onDecision={(action, requestId) => setDecisionModal({ action, requestId })} />
           ) : role === 'CISO' ? (
             <CisoDashboard
               dashboard={dashboard}

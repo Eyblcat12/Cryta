@@ -15,7 +15,7 @@ export class RequestsService {
   async list(user: AuthUser) {
     const select=`SELECT r.*,u.display_name creator_name,d.name department_name,a.asset_code target_asset_code FROM requests r JOIN users u ON u.id=r.creator_id JOIN departments d ON d.id=r.department_id LEFT JOIN crypto_assets a ON a.id=r.target_asset_id`;
     if (user.roles.includes('CISO')) return (await this.pool.query<RequestRow>(`${select} ORDER BY r.submitted_at DESC LIMIT 100`)).rows.map(presentRequest);
-    if (user.roles.includes('APPROVER')) return (await this.pool.query<RequestRow>(`${select} WHERE r.department_id = ANY($1::uuid[]) ORDER BY r.emergency DESC, r.submitted_at ASC LIMIT 100`, [user.approverDepartmentIds])).rows.map(presentRequest);
+    if (user.roles.includes('APPROVER')) return (await this.pool.query<RequestRow>(`${select} WHERE r.department_id = ANY($1::uuid[]) ORDER BY r.emergency DESC, r.submitted_at DESC LIMIT 100`, [user.approverDepartmentIds])).rows.map(presentRequest);
     return (await this.pool.query<RequestRow>(`${select} WHERE r.creator_id = $1 ORDER BY r.submitted_at DESC LIMIT 100`, [user.id])).rows.map(presentRequest);
   }
 
