@@ -5,7 +5,28 @@ import { KEY_USAGE_OPTIONS, type Asset, type KeyUsage } from '../types';
 import { useDialogBehavior } from './useDialogBehavior';
 
 export type RequestType = 'CREATE' | 'RENEW' | 'REVOKE';
-export type PolicyOption = { id: string; code: string; name: string; version: number; configuration: Record<string, unknown> };
+export type PolicyOption = { id: string; policyId?: string; code: string; name: string; version: number; configuration: Record<string, unknown> };
+
+function getLatestPolicies(policies: PolicyOption[]): PolicyOption[] {
+  const latestByCode = new Map<string, PolicyOption>();
+  for (const item of policies) {
+    const prev = latestByCode.get(item.code);
+    if (!prev || item.version > prev.version) latestByCode.set(item.code, item);
+  }
+  return Array.from(latestByCode.values());
+}
+
+function summarizePolicy(policy?: PolicyOption): string {
+  if (!policy) return '';
+  const cfg = policy.configuration ?? {};
+  const parts: string[] = [];
+  if (cfg.algorithm) parts.push(`Thuật toán ${String(cfg.algorithm)}`);
+  if (cfg.minimum_key_size) parts.push(`Tối thiểu ${Number(cfg.minimum_key_size)} bit`);
+  if (cfg.curve) parts.push(`Curve ${String(cfg.curve)}`);
+  if (cfg.certificate_profile) parts.push(`Chuẩn ${String(cfg.certificate_profile)}`);
+  if (cfg.maximum_validity_days) parts.push(`Hạn tối đa ${Number(cfg.maximum_validity_days)} ngày`);
+  return parts.join(' · ');
+}
 
 export function RequestModal({
   assets,
@@ -39,20 +60,28 @@ export function RequestModal({
   const selected = assets.find((asset) => asset.id === assetId);
 
   useDialogBehavior(dialogRef, closeRef, onClose);
-  const compatiblePolicies = policies.filter((policy) => assetType === 'CERTIFICATE' || !policy.configuration?.certificate_profile);
+  const latestPolicies = getLatestPolicies(policies);
   const compatibleUsages = KEY_USAGE_OPTIONS.filter((item) => item.assetTypes.includes(assetType));
-
-  useEffect(() => {
-    if (type === 'CREATE' && !compatiblePolicies.some((item) => item.id === policyVersionId)) {
-      setPolicyVersionId(compatiblePolicies[0]?.id ?? '');
-    }
-  }, [assetType, type, policies]);
+  const compatiblePolicies = latestPolicies.filter((policy) => {
+    const isTlsProfile = Boolean(policy.configuration?.certificate_profile);
+    if (assetType === 'KEY') return !isTlsProfile;
+    if (usage === 'TLS_SERVER') return isTlsProfile || !latestPolicies.some((p) => Boolean(p.configuration?.certificate_profile));
+    return !isTlsProfile;
+  });
 
   useEffect(() => {
     if (type === 'CREATE' && !compatibleUsages.some((item) => item.value === usage)) {
       setUsage(assetType === 'CERTIFICATE' ? 'TLS_SERVER' : 'SSH_LOGIN');
     }
   }, [assetType, type]);
+
+  useEffect(() => {
+    if (type === 'CREATE' && !compatiblePolicies.some((item) => item.id === policyVersionId)) {
+      setPolicyVersionId(compatiblePolicies[0]?.id ?? '');
+    }
+  }, [assetType, usage, type, policies]);
+
+  const activePolicy = compatiblePolicies.find((item) => item.id === policyVersionId) ?? compatiblePolicies[0];
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -160,22 +189,35 @@ export function RequestModal({
                       </select>
                     </label>
                     <label className="form-field">
-                      <span>Chính sách</span>
-                      <select value={policyVersionId} onChange={(e) => setPolicyVersionId(e.target.value)}>
-                        {compatiblePolicies.map((policy) => (
-                          <option value={policy.id} key={policy.id}>{policy.name} v{policy.version}</option>
+                      <span>Mục đích sử dụng kỹ thuật <em>*</em></span>
+                      <select value={usage} onChange={(e) => setUsage(e.target.value as KeyUsage)}>
+                        {compatibleUsages.map((item) => (
+                          <option value={item.value} key={item.value}>{item.label}</option>
                         ))}
                       </select>
                     </label>
                   </div>
-                  <label className="form-field">
-                    <span>Mục đích sử dụng kỹ thuật (Usage) <em>*</em></span>
-                    <select value={usage} onChange={(e) => setUsage(e.target.value as KeyUsage)}>
-                      {compatibleUsages.map((item) => (
-                        <option value={item.value} key={item.value}>{item.label}</option>
-                      ))}
-                    </select>
-                  </label>
+                  {compatiblePolicies.length > 1 ? (
+                    <label className="form-field">
+                      <span>Tiêu chuẩn áp dụng (do CISO ban hành)</span>
+                      <select value={policyVersionId} onChange={(e) => setPolicyVersionId(e.target.value)}>
+                        {compatiblePolicies.map((policy) => (
+                          <option value={policy.id} key={policy.id}>{policy.name} (v{policy.version})</option>
+                        ))}
+                      </select>
+                      {activePolicy && <small>{summarizePolicy(activePolicy)}</small>}
+                    </label>
+                  ) : (
+                    activePolicy && (
+                      <div className="policy-preview" style={{ marginBottom: '12px' }}>
+                        <ShieldCheck size={19} />
+                        <div>
+                          <strong>Tự động áp dụng: {activePolicy.name} (v{activePolicy.version})</strong>
+                          <p>{summarizePolicy(activePolicy)}</p>
+                        </div>
+                      </div>
+                    )
+                  )}
                 </>
               )}
               <label className={`form-field ${reasonInvalid ? 'field-error' : ''}`}>

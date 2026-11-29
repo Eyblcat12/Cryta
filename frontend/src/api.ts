@@ -29,7 +29,7 @@ export const api={
   async changePassword(currentPassword:string,newPassword:string){try{return await request('/auth/change-password',{method:'POST',body:JSON.stringify({currentPassword,newPassword})},false)}finally{accessToken=undefined}},
   async assets(){return(await request<any[]>('/assets')).map(mapAsset)},
   async requests(){return(await request<any[]>('/requests')).map(mapRequest)},
-  async policies(){return request<Array<{id:string;code:string;name:string;version:number;configuration:Record<string,unknown>}>>('/policies')},
+  async policies(){return request<Array<{id:string;policyId?:string;code:string;name:string;version:number;configuration:Record<string,unknown>}>>('/policies')},
   dashboard(){return request<any>('/dashboard')},
   notifications(){return request<any[]>('/notifications')},
   markAllNotificationsRead(){return request('/notifications/read-all',{method:'PATCH'})},

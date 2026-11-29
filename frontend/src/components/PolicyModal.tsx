@@ -15,8 +15,16 @@ export function PolicyModal({
 }) {
   const dialogRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const latestPolicies = Array.from(
+    existingPolicies.reduce((acc, item) => {
+      const prev = acc.get(item.code);
+      if (!prev || item.version > prev.version) acc.set(item.code, item);
+      return acc;
+    }, new Map<string, PolicyOption>()).values()
+  );
+
   const [mode, setMode] = useState<'NEW_POLICY' | 'NEW_VERSION'>('NEW_POLICY');
-  const [selectedPolicyId, setSelectedPolicyId] = useState(existingPolicies[0]?.id ?? '');
+  const [selectedPolicyId, setSelectedPolicyId] = useState(latestPolicies[0]?.policyId ?? latestPolicies[0]?.id ?? '');
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [algorithm, setAlgorithm] = useState('RSA');
@@ -27,7 +35,7 @@ export function PolicyModal({
 
   useDialogBehavior(dialogRef, closeRef, onClose);
 
-  const selectedPolicy = existingPolicies.find((p) => p.id === selectedPolicyId);
+  const selectedPolicy = latestPolicies.find((p) => (p.policyId ?? p.id) === selectedPolicyId);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,8 +122,8 @@ export function PolicyModal({
             <label className="form-field">
               <span>Chọn chính sách cần nâng cấp <em>*</em></span>
               <select value={selectedPolicyId} onChange={(e) => setSelectedPolicyId(e.target.value)}>
-                {existingPolicies.map((p) => (
-                  <option key={p.id} value={p.id}>
+                {latestPolicies.map((p) => (
+                  <option key={p.id} value={p.policyId ?? p.id}>
                     {p.name} ({p.code}) — hiện tại: v{p.version}
                   </option>
                 ))}
