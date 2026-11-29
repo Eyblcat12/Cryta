@@ -1,8 +1,9 @@
-import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { AuthUser } from '../common/auth-user';
 import { DATABASE_POOL } from '../database/database.constants';
+import { RealtimeEventsService } from '../events/realtime-events.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import type { CreateRequestDto, DecideRequestDto } from './request.dto';
 import { assertAssetCanChange, assertCanCreateRequest, assertCanDecide, assertParametersMatchPolicy } from './request-policy';
@@ -10,7 +11,11 @@ import { presentRequest, type RequestRow } from './request.presenter';
 
 @Injectable()
 export class RequestsService {
-  constructor(@Inject(DATABASE_POOL) private readonly pool: Pool, private readonly notifications: NotificationsService) {}
+  constructor(
+    @Inject(DATABASE_POOL) private readonly pool: Pool,
+    private readonly notifications: NotificationsService,
+    @Optional() private readonly events?: RealtimeEventsService,
+  ) {}
 
   async list(user: AuthUser) {
     const select=`SELECT r.*,u.display_name creator_name,d.name department_name,a.asset_code target_asset_code FROM requests r JOIN users u ON u.id=r.creator_id JOIN departments d ON d.id=r.department_id LEFT JOIN crypto_assets a ON a.id=r.target_asset_id`;
@@ -40,6 +45,7 @@ export class RequestsService {
       await this.appendAudit(client, user.id, 'REQUEST_SUBMITTED', id, 'SUCCESS', { requestType: dto.type, emergency: dto.emergency ?? false });
       await this.notifications.enqueueRequestSubmitted(client, id, user.departmentId);
       await client.query('COMMIT');
+      this.events?.publish({ type: 'REQUEST_CREATED', departmentId: user.departmentId, userId: user.id });
       return presentRequest(result.rows[0] as RequestRow);
     } catch (error) {
       await client.query('ROLLBACK');
@@ -61,6 +67,7 @@ export class RequestsService {
       await this.appendAudit(client, user.id, dto.decision === 'APPROVED' ? 'REQUEST_APPROVED' : 'REQUEST_REJECTED', requestId, 'SUCCESS', {});
       await this.notifications.enqueueDecision(client, requestId, dto.decision === 'APPROVED' ? 'REQUEST_APPROVED' : 'REQUEST_REJECTED');
       await client.query('COMMIT');
+      this.events?.publish({ type: 'REQUEST_DECIDED', departmentId: request.department_id, userId: request.creator_id });
       return presentRequest(updated.rows[0] as RequestRow);
     } catch (error) {
       await client.query('ROLLBACK');
@@ -89,6 +96,7 @@ export class RequestsService {
       const updated = await client.query<RequestRow>(`UPDATE requests SET status='CANCELLED',version=version+1 WHERE id=$1 RETURNING *`,[requestId]);
       await this.appendAudit(client,user.id,'REQUEST_CANCELLED',requestId,'SUCCESS',{});
       await client.query('COMMIT');
+      this.events?.publish({ type: 'REQUEST_CANCELLED', departmentId: request.department_id, userId: user.id });
       return presentRequest(updated.rows[0]);
     } catch(error) { await client.query('ROLLBACK'); throw error; }
     finally { client.release(); }

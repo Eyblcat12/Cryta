@@ -1,7 +1,8 @@
-import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import type { Pool } from 'pg';
 import type { AuthUser } from '../common/auth-user';
 import { DATABASE_POOL } from '../database/database.constants';
+import { RealtimeEventsService } from '../events/realtime-events.service';
 import { CryptoProviderService } from '../jobs/crypto-provider.service';
 import { NotificationsService } from '../notifications/notifications.service';
 
@@ -11,6 +12,7 @@ export class AssetsService {
     @Inject(DATABASE_POOL) private readonly pool: Pool,
     private readonly provider: CryptoProviderService,
     private readonly notifications: NotificationsService,
+    @Optional() private readonly events?: RealtimeEventsService,
   ) {}
   async list(user: AuthUser) {
     const scope = user.roles.includes('CISO') ? { sql: '', values: [] as unknown[] }
@@ -34,8 +36,8 @@ export class AssetsService {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
-      const found = await client.query<{ id: string; status: string; provider_reference: string | null }>(
-        'SELECT id, status, provider_reference FROM crypto_assets WHERE id = $1 FOR UPDATE',
+      const found = await client.query<{ id: string; status: string; provider_reference: string | null; owner_id: string; department_id: string }>(
+        'SELECT id, status, provider_reference, owner_id, department_id FROM crypto_assets WHERE id = $1 FOR UPDATE',
         [id]
       );
       const asset = found.rows[0];
@@ -62,6 +64,7 @@ export class AssetsService {
       await this.notifications.enqueueAsset(client, id, 'ASSET_REVOKED', 'emergency-admin');
 
       await client.query('COMMIT');
+      this.events?.publish({ type: 'ASSET_UPDATED', departmentId: asset.department_id, userId: asset.owner_id });
       return { revoked: true, assetId: id };
     } catch (e) {
       await client.query('ROLLBACK');

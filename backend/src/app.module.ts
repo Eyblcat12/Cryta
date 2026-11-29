@@ -9,7 +9,8 @@ import { PoliciesModule } from './policies/policies.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { JobsModule } from './jobs/jobs.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { EventsModule } from './events/events.module';
 import { UsersModule } from './users/users.module';
 
-@Module({ imports: [DatabaseModule, AuthModule, HealthModule, AssetsModule, PoliciesModule, RequestsModule, AuditModule, NotificationsModule, JobsModule, DashboardModule, UsersModule] })
+@Module({ imports: [DatabaseModule, AuthModule, HealthModule, EventsModule, AssetsModule, PoliciesModule, RequestsModule, AuditModule, NotificationsModule, JobsModule, DashboardModule, UsersModule] })
 export class AppModule {}

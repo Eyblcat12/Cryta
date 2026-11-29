@@ -48,4 +48,48 @@ export const api={
   createPolicy(body:{code:string;name:string;configuration:Record<string,unknown>}){return request('/policies',{method:'POST',body:JSON.stringify(body)})},
   createPolicyVersion(policyId:string,configuration:Record<string,unknown>){return request(`/policies/${policyId}/versions`,{method:'POST',body:JSON.stringify({configuration})})},
   updatePolicyStatus(policyId:string,isActive:boolean){return request(`/policies/${policyId}/status`,{method:'PATCH',body:JSON.stringify({isActive})})},
+  subscribeEvents(onEvent:(event:{type?:string;at?:number})=>void):()=>void{
+    const controller=new AbortController();
+    let retryMs=2000;
+    const connect=async()=>{
+      while(!controller.signal.aborted){
+        try{
+          if(!accessToken)await refresh();
+          const res=await fetch(`${API_BASE}/events/stream`,{
+            headers:accessToken?{Authorization:`Bearer ${accessToken}`}:{},
+            credentials:'include',
+            signal:controller.signal,
+          });
+          if(res.status===401){
+            await refresh();
+            continue;
+          }
+          if(!res.ok||!res.body)throw new Error(`SSE_HTTP_${res.status}`);
+          retryMs=2000;
+          const reader=res.body.getReader();
+          const decoder=new TextDecoder();
+          let buffer='';
+          while(!controller.signal.aborted){
+            const{done,value}=await reader.read();
+            if(done)break;
+            buffer+=decoder.decode(value,{stream:true});
+            const frames=buffer.split(/\r?\n\r?\n/);
+            buffer=frames.pop()??'';
+            for(const frame of frames){
+              const dataLine=frame.split(/\r?\n/).find((line)=>line.startsWith('data:'));
+              if(!dataLine)continue;
+              try{onEvent(JSON.parse(dataLine.slice(5).trim()) as {type?:string;at?:number})}catch{}
+            }
+          }
+        }catch{
+          if(controller.signal.aborted)break;
+        }
+        if(controller.signal.aborted)break;
+        await new Promise((resolve)=>window.setTimeout(resolve,retryMs));
+        retryMs=Math.min(10000,retryMs+2000);
+      }
+    };
+    void connect();
+    return ()=>controller.abort();
+  },
 };

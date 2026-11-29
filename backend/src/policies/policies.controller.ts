@@ -7,6 +7,7 @@ import {
   Get,
   Inject,
   NotFoundException,
+  Optional,
   Param,
   Patch,
   Post,
@@ -21,13 +22,17 @@ import type { AuthUser } from '../common/auth-user';
 import { CurrentUser } from '../common/current-user.decorator';
 import { UuidLikePipe } from '../common/uuid-like.pipe';
 import { DATABASE_POOL } from '../database/database.constants';
+import { RealtimeEventsService } from '../events/realtime-events.service';
 
 @ApiTags('Policies')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('policies')
 export class PoliciesController {
-  constructor(@Inject(DATABASE_POOL) private readonly pool: Pool) {}
+  constructor(
+    @Inject(DATABASE_POOL) private readonly pool: Pool,
+    @Optional() private readonly events?: RealtimeEventsService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Danh sách chính sách đang áp dụng' })
@@ -82,6 +87,7 @@ export class PoliciesController {
         [user.id, policyId, JSON.stringify({ code: found.rows[0].code, isActive })]
       );
       await client.query('COMMIT');
+      this.events?.publish({ type: 'POLICY_UPDATED' });
       return { policyId, code: found.rows[0].code, isActive };
     } catch (e) {
       await client.query('ROLLBACK');
@@ -131,6 +137,7 @@ export class PoliciesController {
         [user.id, policyId, JSON.stringify({ code, version: 1 })]
       );
       await client.query('COMMIT');
+      this.events?.publish({ type: 'POLICY_UPDATED' });
       return { id: versionId, policyId, code, name, version: 1, configuration: body.configuration };
     } catch (e) {
       await client.query('ROLLBACK');
@@ -182,6 +189,7 @@ export class PoliciesController {
       );
 
       await client.query('COMMIT');
+      this.events?.publish({ type: 'POLICY_UPDATED' });
       return { id: versionId, policyId, code: policy.code, name: policy.name, version: nextVersion, configuration };
     } catch (e) {
       await client.query('ROLLBACK');

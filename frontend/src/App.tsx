@@ -112,10 +112,17 @@ function App() {
   const [cisoView, setCisoView] = useState<'OVERVIEW' | 'ASSETS'>('OVERVIEW');
   const [helpOpen, setHelpOpen] = useState(false);
   const globalSearchRef = useRef<HTMLInputElement>(null);
+  const loadInFlightRef = useRef(false);
+  const lastSyncAtRef = useRef(0);
 
-  const loadData = async () => {
-    setDataState('LOADING');
-    setDataError('');
+  const loadData = async (options?: { silent?: boolean }) => {
+    const silent = Boolean(options?.silent);
+    if (silent && loadInFlightRef.current) return;
+    loadInFlightRef.current = true;
+    if (!silent) {
+      setDataState('LOADING');
+      setDataError('');
+    }
     try {
       const [nextAssets, nextRequests, nextPolicies, nextDashboard, nextNotifications, nextUsers, nextRef, nextAudit] = await Promise.all([
         role !== 'ADMIN' ? api.assets() : Promise.resolve([]),
@@ -135,10 +142,15 @@ function App() {
       setAdminUsers(nextUsers);
       setAdminDepartments(nextRef.departments);
       setAuditLogs(nextAudit);
+      lastSyncAtRef.current = Date.now();
       setDataState('READY');
     } catch (error) {
-      setDataState('ERROR');
-      setDataError(error instanceof ApiError ? error.message : 'Không thể tải dữ liệu.');
+      if (!silent) {
+        setDataState('ERROR');
+        setDataError(error instanceof ApiError ? error.message : 'Không thể tải dữ liệu.');
+      }
+    } finally {
+      loadInFlightRef.current = false;
     }
   };
 
@@ -153,7 +165,42 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (sessionState === 'READY' && user) void loadData();
+    if (sessionState !== 'READY' || !user) return;
+    void loadData();
+
+    let debounceTimer: number | undefined;
+    const scheduleSilentSync = () => {
+      window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(() => {
+        void loadData({ silent: true });
+      }, 180);
+    };
+
+    const unsubscribe = api.subscribeEvents(() => {
+      scheduleSilentSync();
+    });
+
+    const syncOnFocus = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (Date.now() - lastSyncAtRef.current < 1500) return;
+      void loadData({ silent: true });
+    };
+
+    const safetyInterval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadData({ silent: true });
+      }
+    }, 20_000);
+
+    window.addEventListener('focus', syncOnFocus);
+    document.addEventListener('visibilitychange', syncOnFocus);
+    return () => {
+      window.clearTimeout(debounceTimer);
+      window.clearInterval(safetyInterval);
+      window.removeEventListener('focus', syncOnFocus);
+      document.removeEventListener('visibilitychange', syncOnFocus);
+      unsubscribe();
+    };
   }, [sessionState, user?.id, role]);
 
   useEffect(() => {
