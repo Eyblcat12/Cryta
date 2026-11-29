@@ -115,7 +115,7 @@ export function RequestModal({
               <div>
                 <p className="eyebrow">Xác nhận cuối cùng</p>
                 <h3>Thu hồi {selected?.name}</h3>
-                <p>Tài sản sẽ ngừng hiệu lực và <strong>không thể chuyển lại trạng thái hoạt động</strong>. Yêu cầu được ưu tiên tới người phê duyệt CNTT và toàn bộ quyết định sẽ được ghi Audit Log.</p>
+                <p>Tài sản sẽ ngừng hiệu lực và <strong>không thể chuyển lại trạng thái hoạt động</strong>. Yêu cầu được ưu tiên tới người phê duyệt phòng ban và toàn bộ quyết định sẽ được ghi Audit Log.</p>
               </div>
             </div>
           ) : (

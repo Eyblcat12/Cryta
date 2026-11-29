@@ -56,12 +56,20 @@ import { NotificationPopover } from './components/NotificationPopover';
 type Theme = 'light' | 'dark';
 type RequestModalState = { type: RequestType; assetId?: string } | null;
 
-const roleMeta: Record<UserRole, { label: string; eyebrow: string; name: string; initials: string; department: string }> = {
-  USER: { label: 'Nhân viên', eyebrow: 'Không gian cá nhân', name: 'Nguyễn Văn Dev', initials: 'ND', department: 'CNTT' },
-  APPROVER: { label: 'Người phê duyệt', eyebrow: 'Trung tâm phê duyệt', name: 'Lê Minh', initials: 'LM', department: 'CNTT' },
-  CISO: { label: 'Giám đốc Bảo mật', eyebrow: 'Giám sát an toàn', name: 'Giám đốc Bảo mật', initials: 'CB', department: 'An toàn thông tin' },
-  ADMIN: { label: 'Quản trị hệ thống', eyebrow: 'Quản trị tổ chức', name: 'Quản trị hệ thống', initials: 'QT', department: 'Hạ tầng hệ thống' },
+const roleMeta: Record<UserRole, { label: string; eyebrow: string; fallbackDepartment: string }> = {
+  USER: { label: 'Nhân viên', eyebrow: 'Không gian cá nhân', fallbackDepartment: 'Chưa phân phòng ban' },
+  APPROVER: { label: 'Người phê duyệt', eyebrow: 'Trung tâm phê duyệt', fallbackDepartment: 'Chưa gán phạm vi' },
+  CISO: { label: 'Giám đốc Bảo mật', eyebrow: 'Giám sát an toàn', fallbackDepartment: 'An toàn thông tin' },
+  ADMIN: { label: 'Quản trị hệ thống', eyebrow: 'Quản trị tổ chức', fallbackDepartment: 'Hạ tầng hệ thống' },
 };
+
+function getRoleDepartmentLabel(user: AuthUser, role: UserRole): string {
+  if (role === 'APPROVER') {
+    if (user.approverDepartmentNames?.length) return user.approverDepartmentNames.join(', ');
+    return user.departmentName || roleMeta.APPROVER.fallbackDepartment;
+  }
+  return user.departmentName || roleMeta[role].fallbackDepartment;
+}
 
 function pickPrimaryRole(roles: UserRole[]): UserRole {
   if (roles.includes('CISO')) return 'CISO';
@@ -252,7 +260,7 @@ function App() {
   }
 
   const initials = user.displayName.split(/\s+/).slice(-2).map((part) => part[0]).join('').toUpperCase();
-  const currentRole = { ...roleMeta[role], name: user.displayName, initials };
+  const currentRole = { ...roleMeta[role], name: user.displayName, initials, department: getRoleDepartmentLabel(user, role) };
   const priorityAsset = assets.find((asset) => asset.status === 'EXPIRING_SOON');
   const activeAssetCount = assets.filter((asset) => asset.status === 'ACTIVE').length;
   const expiringAssetCount = assets.filter((asset) => asset.status === 'EXPIRING_SOON').length;
@@ -419,8 +427,8 @@ function App() {
                 <div className="role-menu" role="menu" aria-label="Chuyển vai trò demo">
                   {user.roles.map((value) => (
                     <button key={value} role="menuitemradio" aria-checked={role === value} onClick={() => changeRole(value)}>
-                      <span className="role-option-icon">{roleMeta[value].initials}</span>
-                      <span><strong>{roleMeta[value].label}</strong><small>{roleMeta[value].department}</small></span>
+                      <span className="role-option-icon">{initials}</span>
+                      <span><strong>{roleMeta[value].label}</strong><small>{getRoleDepartmentLabel(user, value)}</small></span>
                       {role === value && <Check size={16} aria-hidden="true" />}
                     </button>
                   ))}

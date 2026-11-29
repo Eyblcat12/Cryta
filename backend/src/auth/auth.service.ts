@@ -6,7 +6,23 @@ import type { Pool, PoolClient } from 'pg';
 import type { AuthUser, RoleCode } from '../common/auth-user';
 import { DATABASE_POOL } from '../database/database.constants';
 
-type UserRow = { id: string; email: string; display_name: string; department_id: string; token_version: number; password_hash: string; status: string; failed_login_attempts:number;locked_until:Date|null;must_change_password:boolean;roles: RoleCode[] | null; scopes: string[] | null };
+type UserRow = {
+  id: string;
+  email: string;
+  display_name: string;
+  department_id: string;
+  department_name?: string;
+  department_code?: string;
+  token_version: number;
+  password_hash: string;
+  status: string;
+  failed_login_attempts: number;
+  locked_until: Date | null;
+  must_change_password: boolean;
+  roles: RoleCode[] | null;
+  scopes: string[] | null;
+  scope_names: string[] | null;
+};
 type SessionContext = { ipAddress?: string; userAgent?: string };
 
 @Injectable()
@@ -81,7 +97,9 @@ export class AuthService {
   }
 
   private async findUserByEmail(email: string) { return (await this.pool.query<UserRow>(this.userQuery('LOWER(u.email) = LOWER($1)'), [email.trim()])).rows[0]; }
-  private userQuery(where: string) { return `SELECT u.id,u.email,u.display_name,u.department_id,u.token_version,u.password_hash,u.status,u.failed_login_attempts,u.locked_until,u.must_change_password,COALESCE(array_agg(DISTINCT r.code) FILTER (WHERE r.code IS NOT NULL),'{}') AS roles,COALESCE(array_agg(DISTINCT s.department_id::text) FILTER (WHERE s.department_id IS NOT NULL),'{}') AS scopes FROM users u LEFT JOIN user_roles ur ON ur.user_id=u.id LEFT JOIN roles r ON r.id=ur.role_id LEFT JOIN approver_scopes s ON s.user_id=u.id WHERE ${where} GROUP BY u.id`; }
+  private userQuery(where: string) {
+    return `SELECT u.id,u.email,u.display_name,u.department_id,d.name AS department_name,d.code AS department_code,u.token_version,u.password_hash,u.status,u.failed_login_attempts,u.locked_until,u.must_change_password,COALESCE(array_agg(DISTINCT r.code) FILTER (WHERE r.code IS NOT NULL),'{}') AS roles,COALESCE(array_agg(DISTINCT s.department_id::text) FILTER (WHERE s.department_id IS NOT NULL),'{}') AS scopes,COALESCE(array_agg(DISTINCT sd.name) FILTER (WHERE sd.name IS NOT NULL),'{}') AS scope_names FROM users u LEFT JOIN departments d ON d.id=u.department_id LEFT JOIN user_roles ur ON ur.user_id=u.id LEFT JOIN roles r ON r.id=ur.role_id LEFT JOIN approver_scopes s ON s.user_id=u.id LEFT JOIN departments sd ON sd.id=s.department_id WHERE ${where} GROUP BY u.id,d.id`;
+  }
   private async issueAccessToken(user: AuthUser) { return { accessToken: await this.jwt.signAsync({ sub: user.id, email: user.email, tokenVersion: user.tokenVersion }), tokenType: 'Bearer', expiresIn: process.env.JWT_ACCESS_TTL ?? '15m', user }; }
   private async createSession(client: PoolClient, userId: string, context: SessionContext) {
     const id = randomUUID(), secret = randomBytes(48).toString('base64url'), days = Math.max(1, Number(process.env.JWT_REFRESH_TTL_DAYS ?? 30));
@@ -90,6 +108,20 @@ export class AuthService {
   }
   private hash(value: string) { return createHash('sha256').update(value).digest('hex'); }
   private invalidSession() { return new UnauthorizedException({ code: 'SESSION_INVALID', message: 'Phiên đăng nhập không còn hợp lệ.' }); }
-  private toAuthUser(row: UserRow): AuthUser { return { id: row.id,email: row.email,displayName: row.display_name,departmentId: row.department_id,tokenVersion: row.token_version,roles: row.roles??[],approverDepartmentIds: row.scopes??[],mustChangePassword:row.must_change_password }; }
+  private toAuthUser(row: UserRow): AuthUser {
+    return {
+      id: row.id,
+      email: row.email,
+      displayName: row.display_name,
+      departmentId: row.department_id,
+      departmentName: row.department_name,
+      departmentCode: row.department_code,
+      tokenVersion: row.token_version,
+      roles: row.roles ?? [],
+      approverDepartmentIds: row.scopes ?? [],
+      approverDepartmentNames: row.scope_names ?? [],
+      mustChangePassword: row.must_change_password,
+    };
+  }
   private appendAuthAudit(queryable: Pick<Pool,'query'>|Pick<PoolClient,'query'>, actorId: string, action: string, outcome: string) { return queryable.query(`INSERT INTO audit_logs (actor_id,actor_type,action,entity_type,entity_id,outcome,metadata) VALUES ($1::uuid,'USER',$2,'SESSION',$1::text,$3,'{}'::jsonb)`,[actorId,action,outcome]); }
 }

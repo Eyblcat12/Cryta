@@ -58,4 +58,15 @@ export interface RequestItem {
 }
 
 export type UserRole = 'USER' | 'APPROVER' | 'CISO' | 'ADMIN';
-export interface AuthUser { id:string; email:string; displayName:string; departmentId:string; roles:UserRole[]; approverDepartmentIds:string[]; mustChangePassword:boolean }
+export interface AuthUser {
+  id: string;
+  email: string;
+  displayName: string;
+  departmentId: string;
+  departmentName?: string;
+  departmentCode?: string;
+  roles: UserRole[];
+  approverDepartmentIds: string[];
+  approverDepartmentNames?: string[];
+  mustChangePassword: boolean;
+}
