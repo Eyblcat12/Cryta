@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { FileText, ShieldAlert, X } from 'lucide-react';
-import type { RequestItem, RequestStatus } from '../types';
+import { formatKeyUsage, type RequestItem, type RequestStatus } from '../types';
 import { StatusPill } from './StatusPill';
 import { useDialogBehavior } from './useDialogBehavior';
 
@@ -41,6 +41,8 @@ export function RequestDrawer({ request, onClose }: { request: RequestItem; onCl
           <dl className="detail-grid">
             <div><dt>Loại yêu cầu</dt><dd>{request.type === 'CREATE' ? 'Cấp phát mới' : request.type === 'RENEW' ? 'Gia hạn' : 'Thu hồi'}</dd></div>
             <div><dt>Người phê duyệt</dt><dd>{request.approver ?? 'Đang chờ phân công'}</dd></div>
+            {request.assetType && <div><dt>Loại tài sản</dt><dd>{request.assetType === 'KEY' ? 'Khóa mã hóa' : 'Chứng thư số'}</dd></div>}
+            {request.usage && <div><dt>Mục đích kỹ thuật</dt><dd>{formatKeyUsage(request.usage)}</dd></div>}
           </dl>
           {request.emergency && (
             <div className="inline-alert inline-alert-danger">

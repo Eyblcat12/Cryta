@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Plus, RotateCw, ShieldAlert, ShieldCheck, X, XCircle } from 'lucide-react';
 import { ApiError } from '../api';
-import type { Asset } from '../types';
+import { KEY_USAGE_OPTIONS, type Asset, type KeyUsage } from '../types';
 import { useDialogBehavior } from './useDialogBehavior';
 
 export type RequestType = 'CREATE' | 'RENEW' | 'REVOKE';
@@ -29,6 +29,7 @@ export function RequestModal({
   const [reason, setReason] = useState('');
   const [policyVersionId, setPolicyVersionId] = useState(policies[0]?.id ?? '');
   const [assetType, setAssetType] = useState<'KEY' | 'CERTIFICATE'>('KEY');
+  const [usage, setUsage] = useState<KeyUsage>('SSH_LOGIN');
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -68,7 +69,7 @@ export function RequestModal({
         policyVersionId: effectivePolicyVersionId,
         reason,
         emergency: type === 'REVOKE',
-        parameters: type === 'CREATE' ? { assetType } : {},
+        parameters: type === 'CREATE' ? { assetType, usage } : {},
       });
     } catch (error) {
       setSubmitError(error instanceof ApiError ? error.message : 'Không thể gửi yêu cầu. Hãy thử lại.');
@@ -134,23 +135,41 @@ export function RequestModal({
                 </label>
               )}
               {type === 'CREATE' && (
-                <div className="form-row">
+                <>
+                  <div className="form-row">
+                    <label className="form-field">
+                      <span>Loại tài sản <em>*</em></span>
+                      <select
+                        value={assetType}
+                        onChange={(e) => {
+                          const nextType = e.target.value as 'KEY' | 'CERTIFICATE';
+                          setAssetType(nextType);
+                          if (nextType === 'CERTIFICATE' && usage === 'SSH_LOGIN') setUsage('TLS_SERVER');
+                          if (nextType === 'KEY' && usage === 'TLS_SERVER') setUsage('SSH_LOGIN');
+                        }}
+                      >
+                        <option value="KEY">Khóa mã hóa</option>
+                        <option value="CERTIFICATE">Chứng thư số</option>
+                      </select>
+                    </label>
+                    <label className="form-field">
+                      <span>Chính sách</span>
+                      <select value={policyVersionId} onChange={(e) => setPolicyVersionId(e.target.value)}>
+                        {compatiblePolicies.map((policy) => (
+                          <option value={policy.id} key={policy.id}>{policy.name} v{policy.version}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
                   <label className="form-field">
-                    <span>Loại tài sản <em>*</em></span>
-                    <select value={assetType} onChange={(e) => setAssetType(e.target.value as 'KEY' | 'CERTIFICATE')}>
-                      <option value="KEY">Khóa mã hóa</option>
-                      <option value="CERTIFICATE">Chứng thư số</option>
-                    </select>
-                  </label>
-                  <label className="form-field">
-                    <span>Chính sách</span>
-                    <select value={policyVersionId} onChange={(e) => setPolicyVersionId(e.target.value)}>
-                      {compatiblePolicies.map((policy) => (
-                        <option value={policy.id} key={policy.id}>{policy.name} v{policy.version}</option>
+                    <span>Mục đích sử dụng kỹ thuật (Usage) <em>*</em></span>
+                    <select value={usage} onChange={(e) => setUsage(e.target.value as KeyUsage)}>
+                      {KEY_USAGE_OPTIONS.map((item) => (
+                        <option value={item.value} key={item.value}>{item.label}</option>
                       ))}
                     </select>
                   </label>
-                </div>
+                </>
               )}
               <label className={`form-field ${reasonInvalid ? 'field-error' : ''}`}>
                 <span>Lý do nghiệp vụ <em>*</em></span>

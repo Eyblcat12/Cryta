@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Fingerprint, KeyRound, RotateCw, ShieldAlert, X, XCircle } from 'lucide-react';
-import type { Asset, AssetStatus } from '../types';
+import { formatKeyUsage, type Asset, type AssetStatus } from '../types';
 import { StatusPill } from './StatusPill';
 import { useDialogBehavior } from './useDialogBehavior';
 
@@ -72,6 +72,7 @@ export function AssetDrawer({
           <dl className="detail-grid">
             <div><dt>Loại tài sản</dt><dd>{asset.type === 'KEY' ? 'Khóa mã hóa' : 'Chứng thư số'}</dd></div>
             <div><dt>Thuật toán</dt><dd>{asset.algorithm}</dd></div>
+            {asset.usage && <div><dt>Mục đích kỹ thuật</dt><dd>{formatKeyUsage(asset.usage)}</dd></div>}
             <div><dt>Ngày hết hạn</dt><dd>{asset.expiresAt}</dd></div>
             <div><dt>Nhà cung cấp</dt><dd>{asset.provider}</dd></div>
           </dl>

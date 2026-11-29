@@ -2,6 +2,21 @@ export type AssetStatus = 'ACTIVE' | 'EXPIRING_SOON' | 'EXPIRED' | 'REVOKED' | '
 export type RequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
 export type AssetFilter = 'ALL' | 'ACTIVE' | 'EXPIRING_SOON' | 'ENDED';
 
+export type KeyUsage = 'SSH_LOGIN' | 'SIGNING' | 'ENCRYPTION' | 'DEVICE_AUTH' | 'TLS_SERVER';
+
+export const KEY_USAGE_OPTIONS: Array<{ value: KeyUsage; label: string }> = [
+  { value: 'SSH_LOGIN', label: 'Đăng nhập máy chủ (SSH_LOGIN)' },
+  { value: 'SIGNING', label: 'Ký API & Dữ liệu / Hóa đơn (SIGNING)' },
+  { value: 'ENCRYPTION', label: 'Mã hóa dữ liệu / CSDL (ENCRYPTION)' },
+  { value: 'DEVICE_AUTH', label: 'Xác thực thiết bị / VPN (DEVICE_AUTH)' },
+  { value: 'TLS_SERVER', label: 'Bảo mật Web HTTPS (TLS_SERVER)' },
+];
+
+export function formatKeyUsage(usage?: string): string {
+  if (!usage) return 'Chưa xác định';
+  return KEY_USAGE_OPTIONS.find((item) => item.value === usage)?.label ?? usage;
+}
+
 export interface Asset {
   id: string;
   code: string;
@@ -9,6 +24,7 @@ export interface Asset {
   type: 'KEY' | 'CERTIFICATE';
   status: AssetStatus;
   algorithm: string;
+  usage?: string;
   purpose: string;
   validFrom?: string;
   expiresAt: string;
@@ -33,6 +49,8 @@ export interface RequestItem {
   creatorName?: string;
   departmentName?: string;
   targetAssetCode?: string;
+  assetType?: 'KEY' | 'CERTIFICATE';
+  usage?: string;
   version?: number;
 }
 

@@ -12,7 +12,7 @@ import {
   SlidersHorizontal,
   XCircle,
 } from 'lucide-react';
-import type { RequestItem } from '../types';
+import { formatKeyUsage, type RequestItem } from '../types';
 import { requestStatus } from './RequestDrawer';
 import { StatusPill } from './StatusPill';
 import { OverviewInsights } from './OverviewInsights';
@@ -43,6 +43,7 @@ export function ApproverDashboard({
       type: request.type === 'CREATE' ? 'Cấp mới' : request.type === 'RENEW' ? 'Gia hạn' : 'Thu hồi',
       asset: request.targetAssetCode ?? (request.type === 'CREATE' ? 'Tài sản mới' : 'Không xác định'),
       reason: request.subject,
+      usage: request.usage,
       age: request.submittedAt,
       emergency: Boolean(request.emergency),
     }));
@@ -191,6 +192,7 @@ export function ApproverDashboard({
               <div><dt>Phòng ban</dt><dd>{selected.department}</dd></div>
               <div><dt>Loại yêu cầu</dt><dd>{selected.type}</dd></div>
               <div><dt>Tài sản</dt><dd>{selected.asset}</dd></div>
+              {selected.usage && <div><dt>Mục đích kỹ thuật</dt><dd>{formatKeyUsage(selected.usage)}</dd></div>}
             </dl>
             <div className="detail-block"><span>Lý do nghiệp vụ</span><p>{selected.reason}</p></div>
           </div>
