@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import {
   Building2,
   Plus,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Users,
@@ -37,15 +38,28 @@ export function AdminDashboard({
   const approvers = users.filter((user) => user.roles?.includes('APPROVER')).length;
   const cisos = users.filter((user) => user.roles?.includes('CISO')).length;
   const admins = users.filter((user) => user.roles?.includes('ADMIN')).length;
-  const needle = searchQuery.trim().toLocaleLowerCase('vi');
+  const [departmentFilter, setDepartmentFilter] = useState('ALL');
+  const [roleFilter, setRoleFilter] = useState<'ALL' | UserRole>('ALL');
+  const [userQuery, setUserQuery] = useState('');
+  const needle = (userQuery || searchQuery).trim().toLocaleLowerCase('vi');
 
-  const visibleUsers = users.filter(
-    (target) =>
+  const visibleUsers = users.filter((target) => {
+    const matchesDept = departmentFilter === 'ALL' || target.departmentId === departmentFilter;
+    const matchesRole = roleFilter === 'ALL' || Boolean(target.roles?.includes(roleFilter));
+    const matchesSearch =
       !needle ||
       [target.displayName, target.email, target.departmentName, ...(target.roles ?? [])].some((value) =>
         String(value ?? '').toLocaleLowerCase('vi').includes(needle)
-      )
-  );
+      );
+    return matchesDept && matchesRole && matchesSearch;
+  });
+
+  const hasUserFilters = departmentFilter !== 'ALL' || roleFilter !== 'ALL' || userQuery.trim() !== '';
+  const resetUserFilters = () => {
+    setDepartmentFilter('ALL');
+    setRoleFilter('ALL');
+    setUserQuery('');
+  };
 
   const [changingUser, setChangingUser] = useState('');
   const [editingAccess, setEditingAccess] = useState<{
@@ -128,11 +142,57 @@ export function AdminDashboard({
           </div>
         </div>
         <div className="table-shell">
+          <div className="table-toolbar" style={{ flexWrap: 'wrap' }}>
+            <div className="filter-tabs" role="group" aria-label="Lọc theo vai trò">
+              <button className={roleFilter === 'ALL' ? 'filter-active' : ''} onClick={() => setRoleFilter('ALL')}>
+                Tất cả<span>{users.length}</span>
+              </button>
+              <button className={roleFilter === 'USER' ? 'filter-active' : ''} onClick={() => setRoleFilter('USER')}>
+                Nhân viên<span>{users.filter((u) => u.roles?.includes('USER')).length}</span>
+              </button>
+              <button className={roleFilter === 'APPROVER' ? 'filter-active' : ''} onClick={() => setRoleFilter('APPROVER')}>
+                Phê duyệt<span>{approvers}</span>
+              </button>
+            </div>
+            <div className="toolbar-controls">
+              <select
+                className="filter-select"
+                aria-label="Lọc người dùng theo phòng ban"
+                value={departmentFilter}
+                onChange={(e) => setDepartmentFilter(e.target.value)}
+              >
+                <option value="ALL">Tất cả phòng ban</option>
+                {departments.map((dept) => (
+                  <option key={dept.id} value={dept.id}>{dept.name}</option>
+                ))}
+              </select>
+              <label className="inline-search" style={{ width: '230px' }}>
+                <Search size={16} />
+                <span className="sr-only">Tìm người dùng</span>
+                <input
+                  value={userQuery}
+                  onChange={(e) => setUserQuery(e.target.value)}
+                  placeholder="Tìm tên, email, phòng ban…"
+                />
+                {userQuery && (
+                  <button type="button" aria-label="Xóa từ khóa tìm người dùng" onClick={() => setUserQuery('')}>
+                    <X size={14} />
+                  </button>
+                )}
+              </label>
+              {hasUserFilters && (
+                <button type="button" className="text-button" onClick={resetUserFilters}>
+                  Xóa bộ lọc
+                </button>
+              )}
+            </div>
+          </div>
           <div className="table-scroll">
             <table>
               <thead>
                 <tr>
                   <th>Người dùng</th>
+                  <th>Phòng ban</th>
                   <th>Vai trò &amp; Phạm vi</th>
                   <th>Trạng thái</th>
                   <th>Thao tác</th>
@@ -140,6 +200,7 @@ export function AdminDashboard({
               </thead>
               <tbody>
                 {visibleUsers.map((target) => {
+                  const deptCode = departments.find((d) => d.id === target.departmentId)?.code;
                   const scopeNames = (target.approverDepartmentIds ?? [])
                     .map((id: string) => departments.find((d) => d.id === id)?.code)
                     .filter(Boolean)
@@ -149,13 +210,17 @@ export function AdminDashboard({
                     : 'Chưa đăng nhập';
                   return (
                     <tr key={target.id}>
-                      <td style={{ whiteSpace: 'normal' }}>
+                      <td style={{ whiteSpace: 'normal', maxWidth: '220px' }}>
                         <strong>{target.displayName}</strong>
-                        <small className="cell-subtitle">{target.email} · {target.departmentName}</small>
+                        <small className="cell-subtitle">{target.email}</small>
+                      </td>
+                      <td style={{ whiteSpace: 'normal' }}>
+                        <strong>{target.departmentName ?? '—'}</strong>
+                        {deptCode && <small className="cell-subtitle">{deptCode}</small>}
                       </td>
                       <td style={{ whiteSpace: 'normal' }}>
                         <strong>{target.roles?.join(', ') || '—'}</strong>
-                        {scopeNames && <small className="cell-subtitle">Phạm vi: {scopeNames}</small>}
+                        {scopeNames && <small className="cell-subtitle">Duyệt: {scopeNames}</small>}
                       </td>
                       <td>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
@@ -199,6 +264,13 @@ export function AdminDashboard({
                 })}
               </tbody>
             </table>
+            {!visibleUsers.length && (
+              <div className="empty-state">
+                <Search size={22} />
+                <strong>Không tìm thấy tài khoản phù hợp</strong>
+                <p>Thử đổi phòng ban, vai trò hoặc từ khóa khác.</p>
+              </div>
+            )}
           </div>
         </div>
       </section>
