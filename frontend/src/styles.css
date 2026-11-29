@@ -84,13 +84,27 @@
 html { overflow-x: clip; scroll-behavior: smooth; }
 body { margin: 0; min-width: 320px; min-height: 100vh; overflow-x: clip; background: var(--bg); color: var(--text); }
 #root { min-width: 0; overflow-x: clip; }
-.session-loading, .login-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(700px 420px at 70% 0%, color-mix(in srgb, var(--brand) 13%, transparent), transparent 64%), var(--bg); }
+.session-loading, .login-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(820px 460px at 50% -10%, color-mix(in srgb, var(--brand) 10%, transparent), transparent 68%), var(--bg); }
 .session-loading { align-content: center; gap: 12px; color: var(--text-soft); }
 .loading-spinner { display: inline-block; width: 20px; height: 20px; flex: 0 0 20px; border: 2px solid var(--border); border-top-color: var(--brand); border-radius: 50%; animation: spin .7s linear infinite; }
-.login-card { width: min(430px,100%); padding: 30px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-md); }
-.login-brand { display:flex;align-items:center;gap:11px;margin-bottom:36px}.login-brand>span:last-child{display:grid;gap:2px}.login-brand strong{font-size:18px}.login-brand small{color:var(--text-muted)}
-.login-heading{margin-bottom:24px}.login-heading h1{margin:15px 0 7px;font-size:27px}.login-heading p{margin:0;color:var(--text-muted)}.login-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:11px;background:var(--brand-soft);color:var(--brand)}
-.login-card form{display:grid;gap:17px}.login-submit{width:100%;height:44px;margin-top:3px}.login-error{padding:10px 12px;border:1px solid color-mix(in srgb,var(--red) 35%,var(--border));border-radius:7px;background:var(--red-soft);color:var(--red);font-size:13px}.login-security{display:flex;align-items:center;gap:7px;margin:22px 0 0;color:var(--text-muted);font-size:12px}
+.login-card { width: min(412px, 100%); padding: 34px 32px 28px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-md); }
+.login-brand { display: flex; align-items: center; gap: 11px; padding-bottom: 22px; margin-bottom: 22px; border-bottom: 1px solid var(--border); }
+.login-brand > span:last-child { display: grid; gap: 2px; }
+.login-brand strong { font-size: 16px; letter-spacing: -0.01em; }
+.login-brand small { font-size: 12.5px; color: var(--text-muted); }
+.login-heading { margin-bottom: 22px; }
+.login-heading h1 { margin: 0 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.login-heading p { margin: 0; font-size: 14px; color: var(--text-muted); }
+.login-card form { display: grid; gap: 16px; }
+.login-card .form-field { margin-bottom: 0; }
+.login-card .form-field input { height: 42px; padding: 0 13px; }
+.login-password-wrap { position: relative; display: flex; align-items: center; }
+.login-password-wrap input { padding-right: 40px !important; }
+.login-eye-btn { position: absolute; right: 6px; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); transition: color .15s, background .15s; }
+.login-eye-btn:hover { color: var(--text); background: var(--surface-hover); }
+.login-submit { width: 100%; height: 42px; margin-top: 4px; border-radius: 8px; font-size: 14px; }
+.login-error { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--red) 35%, var(--border)); border-radius: 8px; background: var(--red-soft); color: var(--red); font-size: 13px; }
+.login-security { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 12px; }
 .data-banner{display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:18px;padding:10px 13px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-soft);font-size:13px}.data-banner-error{justify-content:space-between;border-color:color-mix(in srgb,var(--red) 35%,var(--border));background:var(--red-soft);color:var(--red)}.data-banner button{border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.loading-spinner{animation-duration:1.6s}}
@@ -517,10 +531,12 @@ tbody tr:hover { background: var(--surface-hover); }
 .form-field { display: grid; gap: 7px; margin-bottom: 16px; }
 .form-field > span { color: var(--text-soft); font-size: 13px; font-weight: 650; }
 .form-field em { color: var(--red); font-style: normal; }
-.form-field input, .form-field select, .form-field textarea { width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 14px; }
-.form-field select { height: 39px; padding: 0 10px; }
-.form-field textarea { min-height: 82px; padding: 10px; resize: vertical; line-height: 1.5; }
-.form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+.form-field input, .form-field select, .form-field textarea { width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 14px; transition: border-color .15s, box-shadow .15s; }
+.form-field input { height: 40px; padding: 0 12px; }
+.form-field select { height: 40px; padding: 0 10px; }
+.form-field textarea { min-height: 82px; padding: 10px 12px; resize: vertical; line-height: 1.5; }
+.form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); outline: none; }
+.form-field input:focus-visible, .form-field select:focus-visible, .form-field textarea:focus-visible { outline: none; }
 .form-field small { color: var(--text-muted); font-size: 12px; }
 .field-error textarea, .field-error select { border-color: var(--red); }
 .field-error small { color: var(--red); }
