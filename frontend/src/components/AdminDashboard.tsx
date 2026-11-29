@@ -1,11 +1,8 @@
 import { useRef, useState } from 'react';
 import {
-  Activity,
-  Bell,
   Building2,
-  CheckCircle2,
   Plus,
-  Send,
+  ShieldAlert,
   ShieldCheck,
   Users,
   X,
@@ -14,7 +11,6 @@ import { api, ApiError } from '../api';
 import type { UserRole } from '../types';
 import { EditAccessDialog } from './EditAccessDialog';
 import { StatusPill } from './StatusPill';
-import { TestEmailDialog } from './TestEmailDialog';
 import { useDialogBehavior } from './useDialogBehavior';
 
 export function AdminDashboard({
@@ -37,6 +33,7 @@ export function AdminDashboard({
   onNotify: (message: string) => void;
 }) {
   const activeUsers = users.filter((user) => user.status === 'ACTIVE').length;
+  const inactiveOrLockedUsers = users.filter((user) => user.status !== 'ACTIVE').length;
   const approvers = users.filter((user) => user.roles?.includes('APPROVER')).length;
   const cisos = users.filter((user) => user.roles?.includes('CISO')).length;
   const admins = users.filter((user) => user.roles?.includes('ADMIN')).length;
@@ -58,7 +55,6 @@ export function AdminDashboard({
     roles: UserRole[];
     approverDepartmentIds: string[];
   } | null>(null);
-  const [testEmailOpen, setTestEmailOpen] = useState(false);
   const [createDeptOpen, setCreateDeptOpen] = useState(false);
 
   const changeStatus = async (target: any) => {
@@ -107,43 +103,21 @@ export function AdminDashboard({
           <span className="metric-caption">{cisos} CISO · {admins} Quản trị viên</span>
         </article>
         <article className="metric">
-          <div className="metric-icon metric-icon-green"><CheckCircle2 size={20} /></div>
-          <div><span>Email lỗi</span><strong>{dashboard?.metrics?.failed_jobs ?? 0}</strong></div>
-          <span className="metric-trend"><Activity size={14} /> Hàng đợi thông báo</span>
+          <div className="metric-icon"><ShieldAlert size={20} /></div>
+          <div><span>Ngừng hoạt động</span><strong>{inactiveOrLockedUsers}</strong></div>
+          <span className="metric-caption">Đã khóa hoặc vô hiệu hóa</span>
         </article>
       </section>
 
-      <div className="admin-overview-grid">
-        <section className="content-section compact-section">
-          <div className="section-heading"><div><h2>Phân bổ vai trò</h2><p>Cơ cấu quyền hạn nhân sự hiện tại.</p></div></div>
-          <div className="policy-summary">
-            <div><span>Nhân viên</span><strong>{users.filter((u) => u.roles?.includes('USER')).length} người</strong></div>
-            <div><span>Người phê duyệt</span><strong>{approvers} người</strong></div>
-            <div><span>Giám đốc Bảo mật</span><strong>{cisos} người</strong></div>
-            <div><span>Quản trị hệ thống</span><strong>{admins} người</strong></div>
-          </div>
-        </section>
-
-        <section className="content-section compact-section">
-          <div className="section-heading"><div><h2>Dịch vụ Email thông báo</h2><p>Cấu hình gửi thư tự động.</p></div></div>
-          <div className="service-list">
-            <div>
-              <span><Bell size={18} /><strong>Máy chủ SMTP</strong></span>
-              <span className="service-actions">
-                <StatusPill label={dashboard?.services?.email === 'ENABLED' ? 'Đã bật' : 'Chưa bật'} tone={dashboard?.services?.email === 'ENABLED' ? 'success' : 'warning'} />
-                <button
-                  className="text-button"
-                  disabled={dashboard?.services?.email !== 'ENABLED'}
-                  title={dashboard?.services?.email === 'ENABLED' ? 'Gửi thư kiểm tra kết nối SMTP' : 'Dịch vụ SMTP hiện đang tắt'}
-                  onClick={() => setTestEmailOpen(true)}
-                >
-                  <Send size={14} /> Gửi thử
-                </button>
-              </span>
-            </div>
-          </div>
-        </section>
-      </div>
+      <section className="content-section compact-section">
+        <div className="section-heading"><div><h2>Phân bổ vai trò</h2><p>Cơ cấu quyền hạn nhân sự hiện tại trên toàn hệ thống.</p></div></div>
+        <div className="policy-summary role-summary-grid">
+          <div><span>Nhân viên</span><strong>{users.filter((u) => u.roles?.includes('USER')).length} người</strong></div>
+          <div><span>Người phê duyệt</span><strong>{approvers} người</strong></div>
+          <div><span>Giám đốc Bảo mật</span><strong>{cisos} người</strong></div>
+          <div><span>Quản trị hệ thống</span><strong>{admins} người</strong></div>
+        </div>
+      </section>
 
       <section id="users" className="content-section" aria-labelledby="users-title">
         <div className="section-heading">
@@ -286,9 +260,6 @@ export function AdminDashboard({
         />
       )}
 
-      {testEmailOpen && (
-        <TestEmailDialog onClose={() => setTestEmailOpen(false)} onSuccess={(email) => { setTestEmailOpen(false); onNotify(`Đã gửi email kiểm tra tới ${email}.`); }} />
-      )}
       {createDeptOpen && (
         <CreateDepartmentDialog
           onClose={() => setCreateDeptOpen(false)}
