@@ -49,6 +49,7 @@ import { PasswordChangeDialog } from './components/PasswordChangeDialog';
 import { PolicyModal } from './components/PolicyModal';
 import { RequestDrawer, requestStatus } from './components/RequestDrawer';
 import { RequestModal, type PolicyOption, type RequestType } from './components/RequestModal';
+import { SortHeader, nextSortState, sortAssets, type AssetSortKey, type AssetSortState } from './components/SortableHeader';
 import { StatusPill } from './components/StatusPill';
 import { NotificationPopover } from './components/NotificationPopover';
 
@@ -88,6 +89,7 @@ function App() {
   const [roleMenu, setRoleMenu] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [filter, setFilter] = useState<AssetFilter>('ALL');
+  const [assetSort, setAssetSort] = useState<AssetSortState>({ key: 'expiresAt', dir: 'asc' });
   const [query, setQuery] = useState('');
   const [globalQuery, setGlobalQuery] = useState('');
   const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
@@ -174,7 +176,7 @@ function App() {
 
   const filteredAssets = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase('vi');
-    return assets.filter((asset) => {
+    const matched = assets.filter((asset) => {
       const matchesQuery = !normalized || [asset.code, asset.name, asset.purpose, asset.algorithm].some((v) =>
         v.toLocaleLowerCase('vi').includes(normalized)
       );
@@ -184,7 +186,10 @@ function App() {
         || (filter === 'ENDED' && ['EXPIRED', 'REVOKED', 'SUPERSEDED'].includes(asset.status));
       return matchesQuery && matchesFilter;
     });
-  }, [assets, filter, query]);
+    return sortAssets(matched, assetSort);
+  }, [assets, filter, query, assetSort]);
+
+  const toggleAssetSort = (key: AssetSortKey) => setAssetSort((current) => nextSortState(current, key));
 
   const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -510,11 +515,12 @@ function App() {
                     <table>
                       <thead>
                         <tr>
-                          <th>Tài sản</th>
-                          <th>Loại</th>
-                          <th>Thuật toán</th>
-                          <th>Trạng thái</th>
-                          <th>Hết hạn</th>
+                          <SortHeader label="Tài sản" sortKey="name" activeSort={assetSort} onSort={toggleAssetSort} />
+                          <SortHeader label="Loại" sortKey="type" activeSort={assetSort} onSort={toggleAssetSort} />
+                          <SortHeader label="Thuật toán" sortKey="algorithm" activeSort={assetSort} onSort={toggleAssetSort} />
+                          <SortHeader label="Trạng thái" sortKey="status" activeSort={assetSort} onSort={toggleAssetSort} />
+                          <SortHeader label="Ngày cấp" sortKey="validFrom" activeSort={assetSort} onSort={toggleAssetSort} />
+                          <SortHeader label="Hết hạn" sortKey="expiresAt" activeSort={assetSort} onSort={toggleAssetSort} />
                           <th><span className="sr-only">Hành động</span></th>
                         </tr>
                       </thead>
@@ -523,8 +529,8 @@ function App() {
                           const Icon = asset.type === 'KEY' ? KeyRound : FileKey2;
                           return (
                             <tr key={asset.id}>
-                              <td>
-                                <button className="asset-cell" onClick={() => setSelectedAsset(asset)}>
+                              <td style={{ whiteSpace: 'normal', maxWidth: '280px' }}>
+                                <button className="asset-cell" style={{ textAlign: 'left' }} onClick={() => setSelectedAsset(asset)}>
                                   <span className={`asset-type-icon ${asset.type === 'CERTIFICATE' ? 'certificate' : ''}`}><Icon size={18} /></span>
                                   <span><strong>{asset.name}</strong><small>{asset.code}</small></span>
                                 </button>
@@ -532,6 +538,7 @@ function App() {
                               <td>{asset.type === 'KEY' ? 'Khóa mã hóa' : 'Chứng thư số'}</td>
                               <td><span className="mono-soft">{asset.algorithm}</span></td>
                               <td><StatusPill {...assetStatus[asset.status]} /></td>
+                              <td>{asset.validFrom ?? '—'}</td>
                               <td>
                                 <div className="expiry-cell">
                                   <strong>{asset.expiresAt}</strong>

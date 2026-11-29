@@ -27,7 +27,9 @@ export interface Asset {
   usage?: string;
   purpose: string;
   validFrom?: string;
+  validFromTs?: number;
   expiresAt: string;
+  expiresAtTs?: number;
   daysLeft: number;
   provider: string;
   fingerprint: string;

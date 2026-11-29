@@ -411,6 +411,9 @@ h1 { margin-bottom: 7px; font-size: clamp(27px, 3vw, 34px); font-weight: 720; li
 .table-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
 table { width: 100%; border-collapse: collapse; }
 th { height: 44px; padding: 0 14px; border-bottom: 1px solid var(--border); background: var(--surface-soft); color: var(--text-soft); font-size: 12px; font-weight: 650; text-align: left; white-space: nowrap; }
+.sort-header-btn { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; transition: color .15s; }
+.sort-header-btn:hover { color: var(--text); }
+.sort-header-btn.sort-active { color: var(--brand); }
 td { height: 66px; padding: 8px 14px; border-bottom: 1px solid var(--border); color: var(--text-soft); font-size: 13px; white-space: nowrap; }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover { background: var(--surface-hover); }

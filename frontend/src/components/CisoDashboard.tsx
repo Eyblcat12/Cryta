@@ -13,6 +13,7 @@ import type { Asset } from '../types';
 import { assetStatus } from './AssetDrawer';
 import { OverviewInsights } from './OverviewInsights';
 import type { PolicyOption } from './RequestModal';
+import { SortHeader, nextSortState, sortAssets, type AssetSortKey, type AssetSortState } from './SortableHeader';
 import { StatusPill } from './StatusPill';
 
 function scrollToElement(id: string) {
@@ -37,7 +38,10 @@ export function CisoDashboard({
   onOpenPolicyModal?: () => void;
 }) {
   const [assetFilter, setAssetFilter] = useState<'ALL' | 'WATCHED' | 'REVOKED'>('ALL');
+  const [assetSort, setAssetSort] = useState<AssetSortState>({ key: 'expiresAt', dir: 'asc' });
   const needle = searchQuery.trim().toLocaleLowerCase('vi');
+
+  const toggleAssetSort = (key: AssetSortKey) => setAssetSort((current) => nextSortState(current, key));
 
   const watched = assets.filter((asset) => asset.status === 'EXPIRING_SOON' || asset.status === 'EXPIRED');
   const revokedCount = assets.filter((asset) => asset.status === 'REVOKED').length;
@@ -50,20 +54,23 @@ export function CisoDashboard({
     }, new Map<string, PolicyOption>()).values()
   );
 
-  const visibleAssets = assets.filter((asset) => {
-    const matchesTab =
-      assetFilter === 'ALL'
-        ? true
-        : assetFilter === 'WATCHED'
-          ? asset.status === 'EXPIRING_SOON' || asset.status === 'EXPIRED'
-          : asset.status === 'REVOKED';
-    const matchesSearch =
-      !needle ||
-      [asset.code, asset.name, asset.ownerName, asset.departmentName, asset.algorithm].some((value) =>
-        String(value ?? '').toLocaleLowerCase('vi').includes(needle)
-      );
-    return matchesTab && matchesSearch;
-  });
+  const visibleAssets = sortAssets(
+    assets.filter((asset) => {
+      const matchesTab =
+        assetFilter === 'ALL'
+          ? true
+          : assetFilter === 'WATCHED'
+            ? asset.status === 'EXPIRING_SOON' || asset.status === 'EXPIRED'
+            : asset.status === 'REVOKED';
+      const matchesSearch =
+        !needle ||
+        [asset.code, asset.name, asset.ownerName, asset.departmentName, asset.algorithm].some((value) =>
+          String(value ?? '').toLocaleLowerCase('vi').includes(needle)
+        );
+      return matchesTab && matchesSearch;
+    }),
+    assetSort
+  );
 
   const visibleAudits = audits.filter(
     (item) =>
@@ -171,28 +178,31 @@ export function CisoDashboard({
             <table>
               <thead>
                 <tr>
-                  <th>Tài sản</th>
-                  <th>Chủ sở hữu</th>
-                  <th>Phòng ban</th>
-                  <th>Trạng thái</th>
-                  <th>Hết hạn</th>
-                  <th>Chính sách</th>
+                  <SortHeader label="Tài sản" sortKey="name" activeSort={assetSort} onSort={toggleAssetSort} />
+                  <SortHeader label="Chủ sở hữu" sortKey="owner" activeSort={assetSort} onSort={toggleAssetSort} />
+                  <SortHeader label="Phòng ban" sortKey="department" activeSort={assetSort} onSort={toggleAssetSort} />
+                  <SortHeader label="Trạng thái" sortKey="status" activeSort={assetSort} onSort={toggleAssetSort} />
+                  <SortHeader label="Ngày cấp" sortKey="validFrom" activeSort={assetSort} onSort={toggleAssetSort} />
+                  <SortHeader label="Hết hạn" sortKey="expiresAt" activeSort={assetSort} onSort={toggleAssetSort} />
                   <th><span className="sr-only">Thao tác</span></th>
                 </tr>
               </thead>
               <tbody>
                 {visibleAssets.map((asset) => (
                   <tr key={asset.id}>
-                    <td>
-                      <button className="asset-cell" onClick={() => onSelectAsset(asset)}>
-                        <span><strong>{asset.code}</strong><small className="cell-subtitle">{asset.name}</small></span>
+                    <td style={{ whiteSpace: 'normal', maxWidth: '240px' }}>
+                      <button className="asset-cell" style={{ textAlign: 'left' }} onClick={() => onSelectAsset(asset)}>
+                        <span>
+                          <strong>{asset.name}</strong>
+                          <small className="cell-subtitle">{asset.code}{asset.policyCode ? ` · ${asset.policyCode}` : ''}</small>
+                        </span>
                       </button>
                     </td>
-                    <td>{asset.ownerName}</td>
-                    <td>{asset.departmentName}</td>
+                    <td style={{ whiteSpace: 'normal' }}>{asset.ownerName}</td>
+                    <td style={{ whiteSpace: 'normal' }}>{asset.departmentName}</td>
                     <td><StatusPill {...assetStatus[asset.status]} /></td>
+                    <td>{asset.validFrom ?? '—'}</td>
                     <td>{asset.expiresAt}</td>
-                    <td>{asset.policyCode}</td>
                     <td>
                       <button className="row-action" aria-label={`Mở ${asset.code}`} onClick={() => onSelectAsset(asset)}>
                         <ChevronRight size={18} />
