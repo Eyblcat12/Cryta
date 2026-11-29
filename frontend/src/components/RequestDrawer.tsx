@@ -14,7 +14,21 @@ export const requestStatus: Record<RequestStatus, { label: string; tone: string 
   CANCELLED: { label: 'Đã hủy', tone: 'neutral' },
 };
 
-export function RequestDrawer({ request, onClose }: { request: RequestItem; onClose: () => void }) {
+export function RequestDrawer({
+  request,
+  onClose,
+  canDecide = false,
+  isSelf = false,
+  onApprove,
+  onReject,
+}: {
+  request: RequestItem;
+  onClose: () => void;
+  canDecide?: boolean;
+  isSelf?: boolean;
+  onApprove?: () => void;
+  onReject?: () => void;
+}) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   useDialogBehavior(dialogRef, closeRef, onClose);
@@ -76,6 +90,12 @@ export function RequestDrawer({ request, onClose }: { request: RequestItem; onCl
         </div>
         <div className="drawer-footer">
           <button className="quiet-button" onClick={onClose}>Đóng</button>
+          {canDecide && request.status === 'PENDING' && (
+            <>
+              <button className="danger-quiet-button" disabled={isSelf} onClick={onReject}>Từ chối</button>
+              <button className="primary-button" disabled={isSelf} onClick={onApprove}>Phê duyệt</button>
+            </>
+          )}
         </div>
       </aside>
     </>

@@ -665,7 +665,14 @@ function App() {
               </div>
             </>
           ) : role === 'APPROVER' ? (
-            <ApproverDashboard requests={requests} dashboard={dashboard} searchQuery={globalQuery} currentUserId={user.id} onDecision={(action, requestId) => setDecisionModal({ action, requestId })} />
+            <ApproverDashboard
+              requests={requests}
+              dashboard={dashboard}
+              searchQuery={globalQuery}
+              currentUserId={user.id}
+              onDecision={(action, requestId) => setDecisionModal({ action, requestId })}
+              onSelectRequest={(req) => setSelectedRequest(req)}
+            />
           ) : role === 'CISO' ? (
             <CisoDashboard
               dashboard={dashboard}
@@ -711,7 +718,24 @@ function App() {
         />
       )}
 
-      {selectedRequest && <RequestDrawer request={selectedRequest} onClose={() => setSelectedRequest(null)} />}
+      {selectedRequest && (
+        <RequestDrawer
+          request={selectedRequest}
+          canDecide={role === 'APPROVER'}
+          isSelf={selectedRequest.creatorId === user.id}
+          onApprove={() => {
+            const id = selectedRequest.id;
+            setSelectedRequest(null);
+            setDecisionModal({ action: 'APPROVE', requestId: id });
+          }}
+          onReject={() => {
+            const id = selectedRequest.id;
+            setSelectedRequest(null);
+            setDecisionModal({ action: 'REJECT', requestId: id });
+          }}
+          onClose={() => setSelectedRequest(null)}
+        />
+      )}
 
       {requestModal && (
         <RequestModal

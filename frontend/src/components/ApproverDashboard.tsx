@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import {
-  AlertTriangle,
-  ArrowRight,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -27,12 +25,14 @@ export function ApproverDashboard({
   searchQuery,
   currentUserId,
   onDecision,
+  onSelectRequest,
 }: {
   requests: RequestItem[];
   dashboard: any;
   searchQuery: string;
   currentUserId?: string;
   onDecision: (action: 'APPROVE' | 'REJECT', requestId: string) => void;
+  onSelectRequest: (request: RequestItem) => void;
 }) {
   const [queueQuery, setQueueQuery] = useState('');
   const [onlyEmergency, setOnlyEmergency] = useState(false);
@@ -41,8 +41,8 @@ export function ApproverDashboard({
   const allQueue = requests
     .filter((request) => request.status === 'PENDING')
     .map((request) => ({
+      raw: request,
       id: request.id,
-      creatorId: request.creatorId,
       isSelf: Boolean(currentUserId && request.creatorId === currentUserId),
       person: request.creatorName ?? 'Không xác định',
       department: request.departmentName ?? 'Không xác định',
@@ -67,8 +67,6 @@ export function ApproverDashboard({
   });
 
   const handled = requests.filter((request) => request.status !== 'PENDING').slice(0, 5);
-  const [selectedId, setSelectedId] = useState('');
-  const selected = queue.find((item) => item.id === selectedId) ?? queue[0];
 
   return (
     <>
@@ -82,12 +80,11 @@ export function ApproverDashboard({
           <button
             className="primary-button"
             onClick={() => {
-              const firstEmergency = allQueue.find((item) => item.emergency);
-              if (firstEmergency) setSelectedId(firstEmergency.id);
-              scrollToElement('approval-detail');
+              setOnlyEmergency(true);
+              scrollToElement('approval-queue');
             }}
           >
-            <ShieldAlert size={18} /> Xử lý yêu cầu khẩn cấp ({emergencyCount})
+            <ShieldAlert size={18} /> Lọc yêu cầu khẩn cấp ({emergencyCount})
           </button>
         )}
       </section>
@@ -110,34 +107,11 @@ export function ApproverDashboard({
         </article>
       </section>
 
-      {emergencyCount > 0 && (
-        <section className="expiry-banner danger-banner" aria-label="Yêu cầu khẩn cấp">
-          <div className="expiry-symbol"><ShieldAlert size={22} /></div>
-          <div className="expiry-copy">
-            <div className="banner-title-line">
-              <h2>Có {emergencyCount} yêu cầu khẩn cấp đang chờ</h2>
-              <StatusPill label="Ưu tiên cao" tone="danger" />
-            </div>
-            <p>Kiểm tra yêu cầu được đánh dấu khẩn cấp và đưa ra quyết định sớm để giảm rủi ro.</p>
-          </div>
-          <button
-            className="secondary-button"
-            onClick={() => {
-              const firstEmergency = allQueue.find((item) => item.emergency);
-              if (firstEmergency) setSelectedId(firstEmergency.id);
-              scrollToElement('approval-detail');
-            }}
-          >
-            Kiểm tra ngay <ArrowRight size={17} />
-          </button>
-        </section>
-      )}
-
       <section id="approval-queue" className="content-section" aria-labelledby="queue-title">
         <div className="section-heading">
           <div>
             <h2 id="queue-title">Hàng chờ phê duyệt</h2>
-            <p>Đơn mới nhất hiển thị trên cùng; bấm Duyệt / Từ chối trực tiếp hoặc bấm vào hàng để xem chi tiết.</p>
+            <p>Đơn mới nhất hiển thị trên cùng; bấm Duyệt / Từ chối trực tiếp hoặc bấm vào nội dung để xem chi tiết.</p>
           </div>
           <span className="filter-button"><SlidersHorizontal size={16} /> {queue.length} đơn chờ</span>
         </div>
@@ -170,12 +144,12 @@ export function ApproverDashboard({
                 </thead>
                 <tbody>
                   {queue.map((item) => (
-                    <tr key={item.id} className={selected?.id === item.id ? 'row-selected' : ''}>
+                    <tr key={item.id}>
                       <td style={{ whiteSpace: 'normal', minWidth: '240px', maxWidth: '380px' }}>
                         <button
                           className="table-link"
                           style={{ textAlign: 'left', display: 'block', whiteSpace: 'normal' }}
-                          onClick={() => { setSelectedId(item.id); scrollToElement('approval-detail'); }}
+                          onClick={() => onSelectRequest(item.raw)}
                         >
                           <strong>{item.reason}</strong>
                           <small className="cell-subtitle">
@@ -224,7 +198,7 @@ export function ApproverDashboard({
                           <button
                             className="row-action"
                             aria-label={`Xem chi tiết ${item.id}`}
-                            onClick={() => { setSelectedId(item.id); scrollToElement('approval-detail'); }}
+                            onClick={() => onSelectRequest(item.raw)}
                           >
                             <ChevronRight size={18} />
                           </button>
@@ -248,61 +222,6 @@ export function ApproverDashboard({
         </div>
       </section>
 
-      {selected && (
-        <section id="approval-detail" className="content-section approval-detail" aria-labelledby="approval-detail-title">
-          <header className="approval-detail-header">
-            <div>
-              <p className="eyebrow">Yêu cầu đang chọn</p>
-              <h2 id="approval-detail-title">{selected.reason}</h2>
-              <p>{selected.person} · Phòng {selected.department} · gửi lúc {selected.age} · mã {selected.id.slice(0, 8)}</p>
-            </div>
-            <div className="detail-badges">
-              {selected.emergency && <StatusPill label="Khẩn cấp" tone="danger" />}
-              {selected.isSelf && <StatusPill label="Đơn của bạn (SoD chặn tự duyệt)" tone="danger" />}
-              <StatusPill label="Chờ duyệt" tone="warning" />
-            </div>
-          </header>
-          <div className="approval-layout">
-            <div className="request-facts">
-              <h3>Thông tin yêu cầu</h3>
-              <dl className="detail-grid">
-                <div><dt>Người gửi</dt><dd>{selected.person}</dd></div>
-                <div><dt>Phòng ban</dt><dd>{selected.department}</dd></div>
-                <div><dt>Loại yêu cầu</dt><dd>{selected.type}{selected.assetTypeLabel ? ` · ${selected.assetTypeLabel}` : ''}</dd></div>
-                <div><dt>Tài sản</dt><dd>{selected.asset}</dd></div>
-                {selected.usage && <div><dt>Mục đích kỹ thuật</dt><dd>{formatKeyUsage(selected.usage)}</dd></div>}
-              </dl>
-              <div className="detail-block"><span>Lý do nghiệp vụ</span><p>{selected.reason}</p></div>
-            </div>
-            <div className="approval-checks">
-              <h3>Kiểm tra trước phê duyệt</h3>
-              <ul>
-                <li className="check-success"><CheckCircle2 size={18} /><span><strong>Đúng phạm vi phê duyệt</strong><small>Yêu cầu thuộc {selected.department}</small></span></li>
-                {selected.isSelf ? (
-                  <li className="check-warning"><AlertTriangle size={18} /><span><strong>Vi phạm Separation of Duties (SoD)</strong><small>Đơn do chính bạn tạo — hệ thống chặn tự phê duyệt</small></span></li>
-                ) : (
-                  <li className="check-success"><CheckCircle2 size={18} /><span><strong>Đảm bảo Separation of Duties</strong><small>Người duyệt khác người gửi</small></span></li>
-                )}
-                <li className="check-success"><CheckCircle2 size={18} /><span><strong>Kiểm tra lại khi gửi</strong><small>Phiên bản, quyền và trạng thái sẽ được xác nhận ở máy chủ</small></span></li>
-                {selected.emergency && <li className="check-warning"><AlertTriangle size={18} /><span><strong>Rủi ro cần xử lý ngay</strong><small>Yêu cầu được người gửi đánh dấu khẩn cấp</small></span></li>}
-              </ul>
-            </div>
-          </div>
-          <div className="decision-bar">
-            <div>
-              <strong>{selected.isSelf ? 'Không thể tự phê duyệt đơn này (SoD)' : 'Sẵn sàng đưa ra quyết định'}</strong>
-              <span>Hệ thống sẽ kiểm tra lại quyền, scope và phiên bản dữ liệu ở cả Backend và Trigger CSDL.</span>
-            </div>
-            <div>
-              <button className="danger-quiet-button" disabled={selected.isSelf} onClick={() => onDecision('REJECT', selected.id)}>Từ chối</button>
-              <button className="primary-button" disabled={selected.isSelf} onClick={() => onDecision('APPROVE', selected.id)}>
-                <Check size={17} /> Phê duyệt yêu cầu
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
-
       <OverviewInsights role="APPROVER" dashboard={dashboard} />
 
       <section id="approval-history" className="content-section compact-section">
@@ -310,7 +229,7 @@ export function ApproverDashboard({
         <div className="activity-list">
           {handled.length ? (
             handled.map((item) => (
-              <article key={item.id}>
+              <article key={item.id} style={{ cursor: 'pointer' }} onClick={() => onSelectRequest(item)}>
                 <span className={`activity-icon ${item.status === 'REJECTED' || item.status === 'FAILED' ? 'activity-warning' : 'activity-success'}`}>
                   {item.status === 'REJECTED' || item.status === 'FAILED' ? <XCircle size={18} /> : <CheckCircle2 size={18} />}
                 </span>
