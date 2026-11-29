@@ -19,7 +19,7 @@ async function request<T>(path:string,options:RequestInit={},retry=true):Promise
 }
 async function refresh(){if(!refreshing)refreshing=request<AuthSession>('/auth/refresh',{method:'POST'},false).then(s=>(accessToken=s.accessToken,s)).finally(()=>{refreshing=undefined});return refreshing}
 
-function mapAsset(row:any):Asset{const validTs=row.validFrom?new Date(row.validFrom).getTime():0;const expTs=row.expiresAt?new Date(row.expiresAt).getTime():0;return{id:row.id,code:row.code,name:row.purpose,type:row.type,status:row.status,algorithm:[row.algorithm,row.keySize].filter(Boolean).join(' ')||'—',usage:row.usage??undefined,purpose:row.purpose,validFrom:row.validFrom?new Intl.DateTimeFormat('vi-VN').format(new Date(row.validFrom)):undefined,validFromTs:validTs,expiresAt:new Intl.DateTimeFormat('vi-VN').format(new Date(row.expiresAt)),expiresAtTs:expTs,daysLeft:Math.max(0,Math.ceil((expTs-Date.now())/86400000)),provider:row.providerReference?'Nhà cung cấp đã liên kết':'Chưa liên kết',fingerprint:row.publicKeyFingerprint??row.fingerprint??'Chưa có',ownerName:row.ownerName,departmentName:row.departmentName,policyCode:row.policyCode,policyVersionId:row.policyVersionId,version:row.version}}
+function mapAsset(row:any):Asset{const validTs=row.validFrom?new Date(row.validFrom).getTime():0;const expTs=row.expiresAt?new Date(row.expiresAt).getTime():0;return{id:row.id,code:row.code,name:row.purpose,type:row.type,status:row.status,algorithm:[row.algorithm,row.keySize].filter(Boolean).join(' ')||'—',usage:row.usage??undefined,purpose:row.purpose,validFrom:row.validFrom?new Intl.DateTimeFormat('vi-VN').format(new Date(row.validFrom)):undefined,validFromTs:validTs,expiresAt:new Intl.DateTimeFormat('vi-VN').format(new Date(row.expiresAt)),expiresAtTs:expTs,daysLeft:Math.max(0,Math.ceil((expTs-Date.now())/86400000)),provider:row.providerReference?'Nhà cung cấp đã liên kết':'Chưa liên kết',providerReference:row.providerReference??undefined,fingerprint:row.publicKeyFingerprint??row.fingerprint??'Chưa có',serialNumber:row.serialNumber??undefined,subjectDn:row.subjectDn??undefined,issuerDn:row.issuerDn??undefined,ownerName:row.ownerName,departmentName:row.departmentName,policyCode:row.policyCode,policyVersionId:row.policyVersionId,version:row.version}}
 function mapRequest(row:any):RequestItem{const rawType=row.parameters?.assetType??row.parameters?.asset_type;return{id:row.id,type:row.type,subject:row.reason,status:row.status,submittedAt:new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short'}).format(new Date(row.submittedAt)),emergency:row.emergency,creatorId:row.creatorId,creatorName:row.creatorName,departmentName:row.departmentName,targetAssetCode:row.targetAssetCode,assetType:rawType==='KEY'||rawType==='CERTIFICATE'?rawType:undefined,usage:row.parameters?.usage?String(row.parameters.usage):undefined,version:row.version}}
 
 export const api={
@@ -29,7 +29,7 @@ export const api={
   async changePassword(currentPassword:string,newPassword:string){try{return await request('/auth/change-password',{method:'POST',body:JSON.stringify({currentPassword,newPassword})},false)}finally{accessToken=undefined}},
   async assets(){return(await request<any[]>('/assets')).map(mapAsset)},
   async requests(){return(await request<any[]>('/requests')).map(mapRequest)},
-  async policies(){return request<Array<{id:string;policyId?:string;code:string;name:string;version:number;configuration:Record<string,unknown>}>>('/policies')},
+  async policies(includeInactive = false){return request<Array<{id:string;policyId?:string;code:string;name:string;isActive?:boolean;version:number;configuration:Record<string,unknown>}>>(includeInactive?'/policies?includeInactive=true':'/policies')},
   dashboard(){return request<any>('/dashboard')},
   notifications(){return request<any[]>('/notifications')},
   markAllNotificationsRead(){return request('/notifications/read-all',{method:'PATCH'})},
@@ -37,6 +37,7 @@ export const api={
   users(){return request<any[]>('/users')},
   userReference(){return request<{departments:Array<{id:string;code:string;name:string}>;roles:Array<{code:string;name:string}>}>('/users/reference-data')},
   createUser(body:unknown){return request('/users',{method:'POST',body:JSON.stringify(body)})},
+  createDepartment(body:{code:string;name:string}){return request('/users/departments',{method:'POST',body:JSON.stringify(body)})},
   updateUserStatus(id:string,status:'ACTIVE'|'INACTIVE'|'LOCKED'){return request(`/users/${id}/status`,{method:'PATCH',body:JSON.stringify({status})})},
   updateUserAccess(id:string,body:{roles:string[];approverDepartmentIds:string[]}){return request(`/users/${id}/access`,{method:'PUT',body:JSON.stringify(body)})},
   auditLogs(){return request<any[]>('/audit-logs?limit=100')},
@@ -46,4 +47,5 @@ export const api={
   emergencyRevoke(assetId:string,reason:string){return request(`/assets/${assetId}/revoke`,{method:'POST',body:JSON.stringify({reason})})},
   createPolicy(body:{code:string;name:string;configuration:Record<string,unknown>}){return request('/policies',{method:'POST',body:JSON.stringify(body)})},
   createPolicyVersion(policyId:string,configuration:Record<string,unknown>){return request(`/policies/${policyId}/versions`,{method:'POST',body:JSON.stringify({configuration})})},
+  updatePolicyStatus(policyId:string,isActive:boolean){return request(`/policies/${policyId}/status`,{method:'PATCH',body:JSON.stringify({isActive})})},
 };

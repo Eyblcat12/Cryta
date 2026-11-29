@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Fingerprint, KeyRound, RotateCw, ShieldAlert, X, XCircle } from 'lucide-react';
+import { Check, Copy, Fingerprint, KeyRound, RotateCw, ShieldAlert, X, XCircle } from 'lucide-react';
 import { formatKeyUsage, type Asset, type AssetStatus } from '../types';
 import { StatusPill } from './StatusPill';
 import { useDialogBehavior } from './useDialogBehavior';
@@ -32,9 +32,20 @@ export function AssetDrawer({
   const canManage = asset.status === 'ACTIVE' || asset.status === 'EXPIRING_SOON';
   const [showEmergencyDialog, setShowEmergencyDialog] = useState(false);
   const [emergencyReason, setEmergencyReason] = useState('');
+  const [copiedField, setCopiedField] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useDialogBehavior(dialogRef, closeRef, onClose);
+
+  const copyValue = async (field: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+      window.setTimeout(() => setCopiedField((current) => (current === field ? null : current)), 2000);
+    } catch {
+      // Clipboard API unavailable in restricted context
+    }
+  };
 
   const handleEmergencyRevoke = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,9 +87,29 @@ export function AssetDrawer({
             <div><dt>Ngày cấp</dt><dd>{asset.validFrom ?? '—'}</dd></div>
             <div><dt>Ngày hết hạn</dt><dd>{asset.expiresAt}</dd></div>
             <div><dt>Nhà cung cấp</dt><dd>{asset.provider}</dd></div>
+            {asset.serialNumber && <div><dt>Số sê-ri</dt><dd><span className="mono-soft">{asset.serialNumber}</span></dd></div>}
+            {asset.subjectDn && <div><dt>Subject DN</dt><dd>{asset.subjectDn}</dd></div>}
+            {asset.issuerDn && <div><dt>Issuer DN</dt><dd>{asset.issuerDn}</dd></div>}
           </dl>
+          <div className="detail-block">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+              <span>Mã tham chiếu tài sản</span>
+              <button type="button" className="text-button" style={{ minHeight: '26px', fontSize: '12px' }} onClick={() => void copyValue('code', asset.code)}>
+                {copiedField === 'code' ? <><Check size={13} /> Đã sao chép</> : <><Copy size={13} /> Sao chép mã</>}
+              </button>
+            </div>
+            <code><KeyRound size={15} />{asset.providerReference ?? asset.code}</code>
+          </div>
           <div className="detail-block"><span>Mục đích sử dụng</span><p>{asset.purpose}</p></div>
-          <div className="detail-block"><span>Fingerprint công khai</span><code><Fingerprint size={15} />{asset.fingerprint}</code></div>
+          <div className="detail-block">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+              <span>Fingerprint công khai</span>
+              <button type="button" className="text-button" style={{ minHeight: '26px', fontSize: '12px' }} onClick={() => void copyValue('fp', asset.fingerprint)}>
+                {copiedField === 'fp' ? <><Check size={13} /> Đã sao chép</> : <><Copy size={13} /> Sao chép</>}
+              </button>
+            </div>
+            <code><Fingerprint size={15} />{asset.fingerprint}</code>
+          </div>
           <div className="mini-timeline">
             <h3>Vòng đời tài sản</h3>
             <ol>

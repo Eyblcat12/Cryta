@@ -8,7 +8,9 @@ import {
   Inject,
   NotFoundException,
   Param,
+  Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -29,23 +31,64 @@ export class PoliciesController {
 
   @Get()
   @ApiOperation({ summary: 'Danh sách chính sách đang áp dụng' })
-  async list() {
+  async list(@CurrentUser() user: AuthUser, @Query('includeInactive') includeInactive?: string) {
+    const showAll = user.roles.includes('CISO') && includeInactive === 'true';
     const result = await this.pool.query(
-      `SELECT pv.id, p.id AS policy_id, p.code, p.name, pv.version, pv.configuration, pv.effective_from 
+      `SELECT pv.id, p.id AS policy_id, p.code, p.name, p.is_active, pv.version, pv.configuration, pv.effective_from 
        FROM policy_versions pv 
        JOIN policies p ON p.id = pv.policy_id 
-       WHERE p.is_active = TRUE 
-       ORDER BY p.name, pv.version DESC`
+       ${showAll ? '' : 'WHERE p.is_active = TRUE'}
+       ORDER BY p.is_active DESC, p.name, pv.version DESC`
     );
     return result.rows.map((r) => ({
       id: r.id,
       policyId: r.policy_id,
       code: r.code,
       name: r.name,
+      isActive: r.is_active,
       version: r.version,
       configuration: r.configuration,
       effectiveFrom: r.effective_from,
     }));
+  }
+
+  @Patch(':policyId/status')
+  @ApiOperation({ summary: 'Bật hoặc tắt áp dụng chính sách (CISO)' })
+  async updateStatus(
+    @CurrentUser() user: AuthUser,
+    @Param('policyId', UuidLikePipe) policyId: string,
+    @Body('isActive') isActive: boolean,
+  ) {
+    if (!user.roles.includes('CISO')) {
+      throw new ForbiddenException({ code: 'CISO_REQUIRED', message: 'Chỉ Giám đốc Bảo mật (CISO) mới có quyền thay đổi trạng thái chính sách.' });
+    }
+    if (typeof isActive !== 'boolean') {
+      throw new BadRequestException({ code: 'INVALID_INPUT', message: 'Trạng thái isActive không hợp lệ.' });
+    }
+    const client: PoolClient = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{ code: string; is_active: boolean }>(
+        'SELECT code, is_active FROM policies WHERE id = $1 FOR UPDATE',
+        [policyId]
+      );
+      if (!found.rows[0]) {
+        throw new NotFoundException({ code: 'POLICY_NOT_FOUND', message: 'Không tìm thấy chính sách.' });
+      }
+      await client.query('UPDATE policies SET is_active = $2 WHERE id = $1', [policyId, isActive]);
+      await client.query(
+        `INSERT INTO audit_logs (actor_id, actor_type, action, entity_type, entity_id, outcome, metadata)
+         VALUES ($1, 'USER', 'POLICY_STATUS_CHANGED', 'POLICY', $2, 'SUCCESS', $3::jsonb)`,
+        [user.id, policyId, JSON.stringify({ code: found.rows[0].code, isActive })]
+      );
+      await client.query('COMMIT');
+      return { policyId, code: found.rows[0].code, isActive };
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
   }
 
   @Post()

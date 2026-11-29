@@ -32,7 +32,11 @@ export interface Asset {
   expiresAtTs?: number;
   daysLeft: number;
   provider: string;
+  providerReference?: string;
   fingerprint: string;
+  serialNumber?: string;
+  subjectDn?: string;
+  issuerDn?: string;
   ownerName?: string;
   departmentName?: string;
   policyCode?: string;

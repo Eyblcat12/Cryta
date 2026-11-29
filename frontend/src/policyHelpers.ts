@@ -5,6 +5,7 @@ export type PolicyOption = {
   policyId?: string;
   code: string;
   name: string;
+  isActive?: boolean;
   version: number;
   configuration: Record<string, unknown>;
 };

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Activity,
   Bell,
@@ -8,12 +8,14 @@ import {
   Send,
   ShieldCheck,
   Users,
+  X,
 } from 'lucide-react';
 import { api, ApiError } from '../api';
 import type { UserRole } from '../types';
 import { EditAccessDialog } from './EditAccessDialog';
 import { StatusPill } from './StatusPill';
 import { TestEmailDialog } from './TestEmailDialog';
+import { useDialogBehavior } from './useDialogBehavior';
 
 export function AdminDashboard({
   dashboard,
@@ -57,6 +59,7 @@ export function AdminDashboard({
     approverDepartmentIds: string[];
   } | null>(null);
   const [testEmailOpen, setTestEmailOpen] = useState(false);
+  const [createDeptOpen, setCreateDeptOpen] = useState(false);
 
   const changeStatus = async (target: any) => {
     const next = target.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
@@ -229,7 +232,12 @@ export function AdminDashboard({
       <section id="departments" className="content-section" aria-labelledby="departments-title">
         <div className="section-heading">
           <div><h2 id="departments-title">Danh mục phòng ban</h2><p>Cơ cấu đơn vị trong tổ chức.</p></div>
-          <span className="filter-button"><Building2 size={16} />{departments.length} phòng ban</span>
+          <div className="heading-actions">
+            <span className="filter-button"><Building2 size={16} />{departments.length} phòng ban</span>
+            <button className="primary-button" onClick={() => setCreateDeptOpen(true)}>
+              <Plus size={17} /> Thêm phòng ban
+            </button>
+          </div>
         </div>
         <div className="table-shell">
           <div className="table-scroll">
@@ -281,6 +289,85 @@ export function AdminDashboard({
       {testEmailOpen && (
         <TestEmailDialog onClose={() => setTestEmailOpen(false)} onSuccess={(email) => { setTestEmailOpen(false); onNotify(`Đã gửi email kiểm tra tới ${email}.`); }} />
       )}
+      {createDeptOpen && (
+        <CreateDepartmentDialog
+          onClose={() => setCreateDeptOpen(false)}
+          onSuccess={async (code) => {
+            setCreateDeptOpen(false);
+            await onReload();
+            onNotify(`Đã tạo phòng ban ${code}.`);
+          }}
+        />
+      )}
     </>
+  );
+}
+
+function CreateDepartmentDialog({
+  onClose,
+  onSuccess,
+}: {
+  onClose: () => void;
+  onSuccess: (code: string) => Promise<void>;
+}) {
+  const dialogRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useDialogBehavior(dialogRef, closeRef, onClose);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (code.trim().length < 2 || name.trim().length < 2) {
+      setError('Vui lòng nhập mã và tên phòng ban hợp lệ (tối thiểu 2 ký tự).');
+      return;
+    }
+    setBusy(true);
+    try {
+      const normalizedCode = code.trim().toUpperCase();
+      await api.createDepartment({ code: normalizedCode, name: name.trim() });
+      await onSuccess(normalizedCode);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Không thể tạo phòng ban.');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="modal-layer">
+      <button className="modal-scrim" onClick={onClose} aria-label="Đóng tạo phòng ban" />
+      <section ref={dialogRef} className="decision-dialog" role="dialog" aria-modal="true" aria-labelledby="create-dept-title">
+        <header>
+          <div>
+            <p className="eyebrow">Quản trị tổ chức</p>
+            <h2 id="create-dept-title">Thêm phòng ban mới</h2>
+            <span>Phòng ban mới có thể dùng ngay khi tạo người dùng hoặc gán phạm vi duyệt.</span>
+          </div>
+          <button ref={closeRef} className="icon-button" onClick={onClose} aria-label="Đóng"><X size={20} /></button>
+        </header>
+        <form onSubmit={submit} noValidate style={{ paddingTop: '18px' }}>
+          <div className="form-row">
+            <label className="form-field">
+              <span>Mã phòng ban (VD: OPS) <em>*</em></span>
+              <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="OPS" required />
+            </label>
+            <label className="form-field">
+              <span>Tên phòng ban <em>*</em></span>
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Vận hành hệ thống" required />
+            </label>
+          </div>
+          {error && <div className="login-error" role="alert">{error}</div>}
+          <footer>
+            <button type="button" className="quiet-button" disabled={busy} onClick={onClose}>Hủy</button>
+            <button type="submit" className="primary-button" disabled={busy}>
+              <Plus size={16} /> {busy ? 'Đang tạo…' : 'Tạo phòng ban'}
+            </button>
+          </footer>
+        </form>
+      </section>
+    </div>
   );
 }

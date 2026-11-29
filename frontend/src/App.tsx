@@ -120,7 +120,7 @@ function App() {
       const [nextAssets, nextRequests, nextPolicies, nextDashboard, nextNotifications, nextUsers, nextRef, nextAudit] = await Promise.all([
         role !== 'ADMIN' ? api.assets() : Promise.resolve([]),
         role !== 'ADMIN' ? api.requests() : Promise.resolve([]),
-        role !== 'ADMIN' ? api.policies() : Promise.resolve([]),
+        role !== 'ADMIN' ? api.policies(role === 'CISO') : Promise.resolve([]),
         api.dashboard(),
         api.notifications(),
         user?.roles.includes('ADMIN') ? api.users() : Promise.resolve([]),
@@ -676,6 +676,15 @@ function App() {
               onOpenPolicyModal={(policyId) =>
                 setPolicyModalState(policyId ? { mode: 'NEW_VERSION', policyId } : { mode: 'NEW_POLICY' })
               }
+              onTogglePolicyStatus={async (policyId, isActive) => {
+                try {
+                  await api.updatePolicyStatus(policyId, isActive);
+                  await loadData();
+                  setToast(isActive ? 'Đã kích hoạt lại chính sách.' : 'Đã tắt áp dụng chính sách.');
+                } catch (error) {
+                  setToast(error instanceof ApiError ? error.message : 'Không thể cập nhật trạng thái chính sách.');
+                }
+              }}
             />
           ) : (
             <AdminDashboard

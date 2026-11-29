@@ -41,7 +41,7 @@ export function RequestModal({
   const selected = assets.find((asset) => asset.id === assetId);
 
   useDialogBehavior(dialogRef, closeRef, onClose);
-  const latestPolicies = getLatestPolicies(policies);
+  const latestPolicies = getLatestPolicies(policies.filter((policy) => policy.isActive !== false));
   const compatibleUsages = KEY_USAGE_OPTIONS.filter((item) => item.assetTypes.includes(assetType));
   const compatiblePolicies = latestPolicies.filter((policy) => isPolicyCompatible(policy, assetType, usage));
 

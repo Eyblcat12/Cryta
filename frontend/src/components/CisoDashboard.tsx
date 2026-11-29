@@ -35,6 +35,7 @@ export function CisoDashboard({
   searchQuery,
   onSelectAsset,
   onOpenPolicyModal,
+  onTogglePolicyStatus,
 }: {
   view: 'OVERVIEW' | 'ASSETS';
   onChangeView: (view: 'OVERVIEW' | 'ASSETS') => void;
@@ -45,12 +46,15 @@ export function CisoDashboard({
   searchQuery: string;
   onSelectAsset: (asset: Asset) => void;
   onOpenPolicyModal?: (policyId?: string) => void;
+  onTogglePolicyStatus?: (policyId: string, isActive: boolean) => Promise<void>;
 }) {
   const [assetFilter, setAssetFilter] = useState<CisoAssetFilter>('ALL');
   const [assetQuery, setAssetQuery] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'KEY' | 'CERTIFICATE'>('ALL');
   const [auditQuery, setAuditQuery] = useState('');
+  const [showInactivePolicies, setShowInactivePolicies] = useState(false);
+  const [togglingPolicyId, setTogglingPolicyId] = useState('');
   const [assetSort, setAssetSort] = useState<AssetSortState>({ key: 'expiresAt', dir: 'asc' });
 
   const toggleAssetSort = (key: AssetSortKey) => setAssetSort((current) => nextSortState(current, key));
@@ -60,6 +64,10 @@ export function CisoDashboard({
   const revokedCount = assets.filter((asset) => asset.status === 'REVOKED').length;
   const endedCount = assets.filter((asset) => ['EXPIRED', 'REVOKED', 'SUPERSEDED'].includes(asset.status)).length;
   const uniquePolicies = getLatestPolicies(policies);
+  const activePoliciesCount = uniquePolicies.filter((policy) => policy.isActive !== false).length;
+  const visiblePolicies = showInactivePolicies
+    ? uniquePolicies
+    : uniquePolicies.filter((policy) => policy.isActive !== false);
 
   const departments = Array.from(
     new Set(assets.map((asset) => asset.departmentName).filter((name): name is string => Boolean(name))),
@@ -329,7 +337,7 @@ export function CisoDashboard({
         </article>
         <article className="metric">
           <div className="metric-icon metric-icon-green"><CheckCircle2 size={20} /></div>
-          <div><span>Chính sách hiệu lực</span><strong>{dashboard?.metrics?.active_policies ?? uniquePolicies.length}</strong></div>
+          <div><span>Chính sách hiệu lực</span><strong>{dashboard?.metrics?.active_policies ?? activePoliciesCount}</strong></div>
           <span className="metric-caption">Đang áp dụng</span>
         </article>
       </section>
@@ -337,14 +345,25 @@ export function CisoDashboard({
       <section id="policy" className="content-section" aria-labelledby="ciso-policy-title">
         <div className="section-heading">
           <div>
-            <h2 id="ciso-policy-title">Chính sách mật mã ({uniquePolicies.length} bộ chuẩn)</h2>
+            <h2 id="ciso-policy-title">Chính sách mật mã ({activePoliciesCount} bộ chuẩn)</h2>
             <p>Quy chuẩn thuật toán, mục đích được phép áp dụng và thời hạn tối đa toàn công ty.</p>
           </div>
-          {onOpenPolicyModal && (
-            <button className="primary-button" onClick={() => onOpenPolicyModal()}>
-              <Settings size={16} /> Ban hành / Nâng cấp
-            </button>
-          )}
+          <div className="heading-actions">
+            {uniquePolicies.length > activePoliciesCount && (
+              <button
+                type="button"
+                className="quiet-button"
+                onClick={() => setShowInactivePolicies((show) => !show)}
+              >
+                {showInactivePolicies ? 'Ẩn bản đã tắt' : `Xem cả bản đã tắt (${uniquePolicies.length - activePoliciesCount})`}
+              </button>
+            )}
+            {onOpenPolicyModal && (
+              <button className="primary-button" onClick={() => onOpenPolicyModal()}>
+                <Settings size={16} /> Ban hành / Nâng cấp
+              </button>
+            )}
+          </div>
         </div>
         <div className="table-shell">
           <div className="table-scroll">
@@ -355,33 +374,56 @@ export function CisoDashboard({
                   <th>Thông số chuẩn</th>
                   <th>Mục đích áp dụng</th>
                   <th>Hạn tối đa</th>
-                  <th>Phiên bản</th>
+                  <th>Trạng thái</th>
                   <th><span className="sr-only">Thao tác</span></th>
                 </tr>
               </thead>
               <tbody>
-                {uniquePolicies.map((policy) => (
-                  <tr key={policy.id}>
-                    <td style={{ whiteSpace: 'normal', maxWidth: '240px' }}>
-                      <strong>{policy.name}</strong>
-                      <small className="cell-subtitle">{policy.code}</small>
-                    </td>
-                    <td style={{ whiteSpace: 'normal' }}>{summarizePolicySpec(policy)}</td>
-                    <td style={{ whiteSpace: 'normal', maxWidth: '260px' }}>{formatPolicyUsages(policy)}</td>
-                    <td>{Number(policy.configuration?.maximum_validity_days ?? 365)} ngày</td>
-                    <td><StatusPill label={`v${policy.version}`} tone="success" /></td>
-                    <td>
-                      {onOpenPolicyModal && (
-                        <button className="text-button" onClick={() => onOpenPolicyModal(policy.policyId ?? policy.id)}>
-                          Nâng cấp
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {visiblePolicies.map((policy) => {
+                  const targetPolicyId = policy.policyId ?? policy.id;
+                  const isActive = policy.isActive !== false;
+                  return (
+                    <tr key={policy.id}>
+                      <td style={{ whiteSpace: 'normal', maxWidth: '220px' }}>
+                        <strong>{policy.name}</strong>
+                        <small className="cell-subtitle">{policy.code} · v{policy.version}</small>
+                      </td>
+                      <td style={{ whiteSpace: 'normal' }}>{summarizePolicySpec(policy)}</td>
+                      <td style={{ whiteSpace: 'normal', maxWidth: '240px' }}>{formatPolicyUsages(policy)}</td>
+                      <td>{Number(policy.configuration?.maximum_validity_days ?? 365)} ngày</td>
+                      <td><StatusPill label={isActive ? 'Đang bật' : 'Đã tắt'} tone={isActive ? 'success' : 'neutral'} /></td>
+                      <td>
+                        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', alignItems: 'center' }}>
+                          {onOpenPolicyModal && (
+                            <button className="text-button" onClick={() => onOpenPolicyModal(targetPolicyId)}>
+                              Nâng cấp
+                            </button>
+                          )}
+                          {onTogglePolicyStatus && (
+                            <button
+                              className={isActive ? 'danger-quiet-button' : 'secondary-button'}
+                              style={{ padding: '0.25rem 0.55rem', fontSize: '0.8rem', minHeight: '30px' }}
+                              disabled={togglingPolicyId === targetPolicyId}
+                              onClick={async () => {
+                                setTogglingPolicyId(targetPolicyId);
+                                try {
+                                  await onTogglePolicyStatus(targetPolicyId, !isActive);
+                                } finally {
+                                  setTogglingPolicyId('');
+                                }
+                              }}
+                            >
+                              {isActive ? 'Tắt' : 'Bật lại'}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
-            {!uniquePolicies.length && <div className="empty-state"><Settings size={22} /><strong>Chưa có chính sách hiệu lực</strong></div>}
+            {!visiblePolicies.length && <div className="empty-state"><Settings size={22} /><strong>Chưa có chính sách hiệu lực</strong></div>}
           </div>
         </div>
       </section>

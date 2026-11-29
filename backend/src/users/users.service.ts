@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { AuthUser } from '../common/auth-user';
 import { DATABASE_POOL } from '../database/database.constants';
-import type { CreateUserDto, UpdateUserAccessDto, UpdateUserStatusDto } from './users.dto';
+import type { CreateDepartmentDto, CreateUserDto, UpdateUserAccessDto, UpdateUserStatusDto } from './users.dto';
 
 @Injectable()
 export class UsersService {
@@ -135,6 +135,37 @@ export class UsersService {
       await this.audit(client, admin.id, 'USER_ACCESS_CHANGED', id, { roles: dto.roles, scopes: dto.approverDepartmentIds });
       await client.query('COMMIT');
       return { updated: true };
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+  }
+
+  async createDepartment(admin: AuthUser, dto: CreateDepartmentDto) {
+    this.assertAdmin(admin);
+    const code = dto.code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const name = dto.name.trim();
+    if (code.length < 2 || name.length < 2) {
+      throw new ConflictException({ code: 'INVALID_DEPARTMENT', message: 'Mã và tên phòng ban cần tối thiểu 2 ký tự hợp lệ.' });
+    }
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const existing = await client.query('SELECT 1 FROM departments WHERE UPPER(code) = $1', [code]);
+      if (existing.rowCount) {
+        throw new ConflictException({ code: 'DEPARTMENT_EXISTS', message: 'Mã phòng ban đã tồn tại.' });
+      }
+      const id = randomUUID();
+      await client.query(`INSERT INTO departments (id, code, name, is_active) VALUES ($1, $2, $3, TRUE)`, [id, code, name]);
+      await client.query(
+        `INSERT INTO audit_logs(actor_id, actor_type, action, entity_type, entity_id, outcome, metadata)
+         VALUES($1, 'USER', 'DEPARTMENT_CREATED', 'DEPARTMENT', $2::text, 'SUCCESS', $3::jsonb)`,
+        [admin.id, id, JSON.stringify({ code, name })],
+      );
+      await client.query('COMMIT');
+      return { id, code, name };
     } catch (e) {
       await client.query('ROLLBACK');
       throw e;
