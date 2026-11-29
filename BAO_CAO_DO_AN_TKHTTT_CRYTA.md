@@ -315,7 +315,7 @@ Dưới đây là bảng chuẩn hóa các yêu cầu chức năng nghiệp vụ
 | **1** | Quản lý danh mục Phòng ban | Lưu trữ | - Xem danh mục, thêm phòng ban mới, quản lý mã định danh phòng ban phục vụ cho việc phân luồng duyệt | Danh mục phòng ban | UC-13 |
 | **2** | Tạo tài khoản người dùng | Lưu trữ | - Nhập email, họ tên, gán phòng ban, cấp mật khẩu khởi tạo<br/>- Mặc định bật cờ `must_change_password = true` | Modal Thêm User | UC-14 |
 | **3** | Khóa / Kích hoạt tài khoản | Lưu trữ | - Chuyển trạng thái người dùng thành `INACTIVE`<br/>- Vô hiệu hóa ngay lập tức mọi phiên đăng nhập và token hiện có | Nút Khóa/Mở tài khoản | UC-14 |
-| **4** | Phân vai trò người dùng | Lưu trữ | - Gán các vai trò `USER`, `APPROVER`, `ADMIN`<br/>- Hệ thống ngăn chặn việc gỡ vai trò Admin cuối cùng | Modal Phân quyền | UC-15 |
+| **4** | Phân vai trò người dùng | Lưu trữ | - Gán các vai trò `USER`, `APPROVER`, `CISO`, `ADMIN`<br/>- Hệ thống ngăn chặn việc gỡ vai trò Admin cuối cùng | Modal Phân quyền | UC-15 |
 | **5** | Phân luồng Scopes duyệt | Lưu trữ | - Gán danh sách các phòng ban mà một Approver được quyền xem và phê duyệt yêu cầu | Modal Gán Scopes | UC-15 |
 
 *Bảng 2.4: Bảng yêu cầu chức năng nghiệp vụ của đối tượng System Admin (Quản trị viên)*

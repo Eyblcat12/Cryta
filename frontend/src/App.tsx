@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Bell,
+  Building2,
   CalendarClock,
   Check,
   CheckCircle2,
@@ -39,6 +40,7 @@ import type { Asset, AssetFilter, AuthUser, RequestItem, UserRole } from './type
 import { AdminDashboard } from './components/AdminDashboard';
 import { ApproverDashboard } from './components/ApproverDashboard';
 import { AssetDrawer, assetStatus } from './components/AssetDrawer';
+import { CisoDashboard } from './components/CisoDashboard';
 import { CreateUserDialog } from './components/CreateUserDialog';
 import { DecisionDialog } from './components/DecisionDialog';
 import { HelpDialog } from './components/HelpDialog';
@@ -56,8 +58,16 @@ type RequestModalState = { type: RequestType; assetId?: string } | null;
 const roleMeta: Record<UserRole, { label: string; eyebrow: string; name: string; initials: string; department: string }> = {
   USER: { label: 'Nhân viên', eyebrow: 'Không gian cá nhân', name: 'Nguyễn Văn Dev', initials: 'ND', department: 'CNTT' },
   APPROVER: { label: 'Người phê duyệt', eyebrow: 'Trung tâm phê duyệt', name: 'Lê Minh', initials: 'LM', department: 'CNTT' },
-  ADMIN: { label: 'Quản trị bảo mật', eyebrow: 'Điều hành an toàn', name: 'Phạm Hà', initials: 'PH', department: 'An toàn thông tin' },
+  CISO: { label: 'Giám đốc Bảo mật', eyebrow: 'Giám sát an toàn', name: 'Giám đốc Bảo mật', initials: 'CB', department: 'An toàn thông tin' },
+  ADMIN: { label: 'Quản trị hệ thống', eyebrow: 'Quản trị tổ chức', name: 'Quản trị hệ thống', initials: 'QT', department: 'Hạ tầng hệ thống' },
 };
+
+function pickPrimaryRole(roles: UserRole[]): UserRole {
+  if (roles.includes('CISO')) return 'CISO';
+  if (roles.includes('ADMIN')) return 'ADMIN';
+  if (roles.includes('APPROVER')) return 'APPROVER';
+  return 'USER';
+}
 
 function App() {
   const [theme, setTheme] = useState<Theme>(() => (window.localStorage.getItem('crypta-theme') as Theme | null) ?? 'light');
@@ -71,6 +81,7 @@ function App() {
   const [dashboard, setDashboard] = useState<any>(null);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [adminUsers, setAdminUsers] = useState<any[]>([]);
+  const [adminDepartments, setAdminDepartments] = useState<Array<{ id: string; code: string; name: string }>>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [dataState, setDataState] = useState<'LOADING' | 'READY' | 'ERROR'>('LOADING');
   const [dataError, setDataError] = useState('');
@@ -95,14 +106,15 @@ function App() {
     setDataState('LOADING');
     setDataError('');
     try {
-      const [nextAssets, nextRequests, nextPolicies, nextDashboard, nextNotifications, nextUsers, nextAudit] = await Promise.all([
-        api.assets(),
-        api.requests(),
-        api.policies(),
+      const [nextAssets, nextRequests, nextPolicies, nextDashboard, nextNotifications, nextUsers, nextRef, nextAudit] = await Promise.all([
+        role !== 'ADMIN' ? api.assets() : Promise.resolve([]),
+        role !== 'ADMIN' ? api.requests() : Promise.resolve([]),
+        role !== 'ADMIN' ? api.policies() : Promise.resolve([]),
         api.dashboard(),
         api.notifications(),
         user?.roles.includes('ADMIN') ? api.users() : Promise.resolve([]),
-        user?.roles.includes('ADMIN') ? api.auditLogs() : Promise.resolve([]),
+        user?.roles.includes('ADMIN') ? api.userReference() : Promise.resolve({ departments: [], roles: [] }),
+        user?.roles.includes('CISO') ? api.auditLogs() : Promise.resolve([]),
       ]);
       setAssets(nextAssets);
       setRequests(nextRequests);
@@ -110,6 +122,7 @@ function App() {
       setDashboard(nextDashboard);
       setNotifications(nextNotifications);
       setAdminUsers(nextUsers);
+      setAdminDepartments(nextRef.departments);
       setAuditLogs(nextAudit);
       setDataState('READY');
     } catch (error) {
@@ -122,7 +135,7 @@ function App() {
     void api.restore()
       .then((current) => {
         setUser(current);
-        setRole(current.roles.includes('ADMIN') ? 'ADMIN' : current.roles.includes('APPROVER') ? 'APPROVER' : 'USER');
+        setRole(pickPrimaryRole(current.roles));
         setSessionState('READY');
       })
       .catch(() => setSessionState('GUEST'));
@@ -201,9 +214,12 @@ function App() {
     } else if (role === 'APPROVER') {
       scrollTo('approval-queue');
       setToast(`Đã lọc hàng chờ theo “${value}”.`);
-    } else {
+    } else if (role === 'CISO') {
       scrollTo('audit-log');
-      setToast(`Đã lọc Audit Log theo “${value}”.`);
+      setToast(`Đã lọc tài sản và Audit Log theo “${value}”.`);
+    } else {
+      scrollTo('users');
+      setToast(`Đã lọc danh sách người dùng theo “${value}”.`);
     }
   };
 
@@ -223,7 +239,7 @@ function App() {
         onLogin={(current) => {
           setAuthNotice('');
           setUser(current);
-          setRole(current.roles.includes('ADMIN') ? 'ADMIN' : current.roles.includes('APPROVER') ? 'APPROVER' : 'USER');
+          setRole(pickPrimaryRole(current.roles));
           setSessionState('READY');
         }}
       />
@@ -277,19 +293,26 @@ function App() {
                 </button>
               </>
             )}
-            {role === 'ADMIN' && (
+            {role === 'CISO' && (
               <>
-                <button className="nav-item" onClick={() => scrollTo('admin-assets')}>
+                <button className="nav-item" onClick={() => scrollTo('ciso-assets')}>
                   <Database size={19} /> Tài sản toàn hệ thống <span className="nav-count">{assets.length}</span>
                 </button>
                 <button className="nav-item" onClick={() => scrollTo('policy')}>
                   <Settings size={19} /> Chính sách
                 </button>
-                <button className="nav-item" onClick={() => scrollTo('users')}>
-                  <Users size={19} /> Người dùng &amp; vai trò
-                </button>
                 <button className="nav-item" onClick={() => scrollTo('audit-log')}>
                   <ClipboardList size={19} /> Audit Log
+                </button>
+              </>
+            )}
+            {role === 'ADMIN' && (
+              <>
+                <button className="nav-item" onClick={() => scrollTo('departments')}>
+                  <Building2 size={19} /> Phòng ban <span className="nav-count">{adminDepartments.length}</span>
+                </button>
+                <button className="nav-item" onClick={() => scrollTo('users')}>
+                  <Users size={19} /> Người dùng &amp; vai trò <span className="nav-count">{adminUsers.length}</span>
                 </button>
               </>
             )}
@@ -372,9 +395,11 @@ function App() {
                     setNotificationOpen(false);
                     if (role === 'APPROVER') {
                       scrollTo('approval-queue');
-                    } else if (role === 'ADMIN') {
-                      if (item.assetCode) scrollTo('admin-assets');
+                    } else if (role === 'CISO') {
+                      if (item.assetCode) scrollTo('ciso-assets');
                       else scrollTo('audit-log');
+                    } else if (role === 'ADMIN') {
+                      scrollTo('users');
                     } else {
                       if (item.assetCode) scrollTo('assets');
                       else scrollTo('requests');
@@ -383,7 +408,7 @@ function App() {
                 />
               )}
             </div>
-            <button className="icon-button" aria-label="Đăng xuất" onClick={async () => { await api.logout(); setUser(null); setSessionState('GUEST'); }}>
+            <button className="icon-button" aria-label="Đăng xuất" onClick={async () => { await api.logout(); setUser(null); setDashboard(null); setAssets([]); setRequests([]); setAdminUsers([]); setAdminDepartments([]); setAuditLogs([]); setNotifications([]); setSessionState('GUEST'); }}>
               <LogOut size={18} />
             </button>
             <div className="topbar-divider" />
@@ -641,17 +666,24 @@ function App() {
             </>
           ) : role === 'APPROVER' ? (
             <ApproverDashboard requests={requests} dashboard={dashboard} searchQuery={globalQuery} onDecision={(action, requestId) => setDecisionModal({ action, requestId })} />
-          ) : (
-            <AdminDashboard
+          ) : role === 'CISO' ? (
+            <CisoDashboard
               dashboard={dashboard}
               assets={assets}
               policies={policies}
-              users={adminUsers}
               audits={auditLogs}
+              searchQuery={globalQuery}
+              onSelectAsset={(asset) => setSelectedAsset(asset)}
+              onOpenPolicyModal={() => setPolicyModalOpen(true)}
+            />
+          ) : (
+            <AdminDashboard
+              dashboard={dashboard}
+              users={adminUsers}
+              departments={adminDepartments}
               searchQuery={globalQuery}
               currentUserId={user.id}
               onCreateUser={() => setCreateUserModal(true)}
-              onOpenPolicyModal={() => setPolicyModalOpen(true)}
               onReload={loadData}
               onNotify={setToast}
             />
@@ -667,7 +699,7 @@ function App() {
       {selectedAsset && (
         <AssetDrawer
           asset={selectedAsset}
-          isAdmin={role === 'ADMIN'}
+          isCiso={role === 'CISO'}
           onClose={() => setSelectedAsset(null)}
           onRenew={() => openRequest('RENEW', selectedAsset.id)}
           onRevoke={() => openRequest('REVOKE', selectedAsset.id)}

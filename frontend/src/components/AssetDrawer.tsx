@@ -17,14 +17,14 @@ export function AssetDrawer({
   onClose,
   onRenew,
   onRevoke,
-  isAdmin = false,
+  isCiso = false,
   onEmergencyRevoke,
 }: {
   asset: Asset;
   onClose: () => void;
   onRenew: () => void;
   onRevoke: () => void;
-  isAdmin?: boolean;
+  isCiso?: boolean;
   onEmergencyRevoke?: (assetId: string, reason: string) => Promise<void>;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -94,7 +94,7 @@ export function AssetDrawer({
             <div className="inline-alert inline-alert-danger" style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                 <ShieldAlert size={20} />
-                <strong>Thu hồi khẩn cấp (Security Admin / CISO)</strong>
+                <strong>Thu hồi khẩn cấp (CISO)</strong>
               </div>
               <p>Khóa/chứng thư sẽ bị vô hiệu hóa ngay lập tức trên toàn hệ thống mà không cần người dùng làm đơn.</p>
               <form onSubmit={handleEmergencyRevoke} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -129,12 +129,12 @@ export function AssetDrawer({
 
         <div className="drawer-footer">
           <button className="quiet-button" onClick={onClose}>Đóng</button>
-          {canManage && isAdmin && !showEmergencyDialog && (
+          {canManage && isCiso && !showEmergencyDialog && (
             <button className="danger-button" onClick={() => setShowEmergencyDialog(true)}>
               <ShieldAlert size={17} /> Thu hồi khẩn cấp (CISO)
             </button>
           )}
-          {canManage && !isAdmin && (
+          {canManage && !isCiso && (
             <>
               <button className="danger-quiet-button" onClick={onRevoke}><XCircle size={17} /> Thu hồi</button>
               <button className="primary-button" onClick={onRenew}><RotateCw size={17} /> Yêu cầu gia hạn</button>

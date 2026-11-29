@@ -50,7 +50,7 @@ CREATE TABLE roles (
   code VARCHAR(50) NOT NULL UNIQUE,
   name VARCHAR(255) NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT ck_roles_code CHECK (code IN ('USER', 'APPROVER', 'ADMIN')),
+  CONSTRAINT ck_roles_code CHECK (code IN ('USER', 'APPROVER', 'CISO', 'ADMIN')),
   CONSTRAINT ck_roles_name CHECK (BTRIM(name) <> '')
 );
 

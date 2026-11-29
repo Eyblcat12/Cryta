@@ -49,13 +49,13 @@ export class PoliciesController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Tạo chính sách mới (Security Admin)' })
+  @ApiOperation({ summary: 'Tạo chính sách mới (CISO)' })
   async create(
     @CurrentUser() user: AuthUser,
     @Body() body: { code: string; name: string; configuration: Record<string, unknown> },
   ) {
-    if (!user.roles.includes('ADMIN')) {
-      throw new ForbiddenException({ code: 'ADMIN_REQUIRED', message: 'Chỉ Quản trị bảo mật mới có quyền tạo chính sách.' });
+    if (!user.roles.includes('CISO')) {
+      throw new ForbiddenException({ code: 'CISO_REQUIRED', message: 'Chỉ Giám đốc Bảo mật (CISO) mới có quyền tạo chính sách.' });
     }
     if (!body.code?.trim() || !body.name?.trim()) {
       throw new BadRequestException({ code: 'INVALID_INPUT', message: 'Mã và tên chính sách không được để trống.' });
@@ -98,14 +98,14 @@ export class PoliciesController {
   }
 
   @Post(':policyId/versions')
-  @ApiOperation({ summary: 'Ban hành phiên bản chính sách mới (Security Admin)' })
+  @ApiOperation({ summary: 'Ban hành phiên bản chính sách mới (CISO)' })
   async createVersion(
     @CurrentUser() user: AuthUser,
     @Param('policyId', UuidLikePipe) policyId: string,
     @Body('configuration') configuration: Record<string, unknown>,
   ) {
-    if (!user.roles.includes('ADMIN')) {
-      throw new ForbiddenException({ code: 'ADMIN_REQUIRED', message: 'Chỉ Quản trị bảo mật mới có quyền cập nhật chính sách.' });
+    if (!user.roles.includes('CISO')) {
+      throw new ForbiddenException({ code: 'CISO_REQUIRED', message: 'Chỉ Giám đốc Bảo mật (CISO) mới có quyền cập nhật chính sách.' });
     }
     const client: PoolClient = await this.pool.connect();
     try {

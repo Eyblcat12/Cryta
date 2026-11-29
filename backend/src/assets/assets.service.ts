@@ -13,7 +13,7 @@ export class AssetsService {
     private readonly notifications: NotificationsService,
   ) {}
   async list(user: AuthUser) {
-    const scope = user.roles.includes('ADMIN') ? { sql: '', values: [] as unknown[] }
+    const scope = user.roles.includes('CISO') ? { sql: '', values: [] as unknown[] }
       : user.roles.includes('APPROVER') ? { sql: 'WHERE a.department_id = ANY($1::uuid[])', values: [user.approverDepartmentIds] }
       : { sql: 'WHERE a.owner_id = $1', values: [user.id] };
     const rows = await this.pool.query(this.selectSql(scope.sql) + ' ORDER BY a.expires_at ASC LIMIT 250', scope.values);
@@ -23,13 +23,13 @@ export class AssetsService {
     const result = await this.pool.query(this.selectSql('WHERE a.id = $1'), [id]);
     const row = result.rows[0];
     if (!row) throw new NotFoundException({ code: 'ASSET_NOT_FOUND', message: 'Không tìm thấy tài sản.' });
-    const allowed = user.roles.includes('ADMIN') || row.owner_id === user.id || (user.roles.includes('APPROVER') && user.approverDepartmentIds.includes(row.department_id));
+    const allowed = user.roles.includes('CISO') || row.owner_id === user.id || (user.roles.includes('APPROVER') && user.approverDepartmentIds.includes(row.department_id));
     if (!allowed) throw new ForbiddenException({ code: 'ASSET_SCOPE_DENIED', message: 'Bạn không có quyền xem tài sản này.' });
     return this.present(row);
   }
   async emergencyRevoke(user: AuthUser, id: string, reason: string) {
-    if (!user.roles.includes('ADMIN')) {
-      throw new ForbiddenException({ code: 'ADMIN_REQUIRED', message: 'Chỉ Quản trị bảo mật (CISO) mới có quyền thu hồi khẩn cấp.' });
+    if (!user.roles.includes('CISO')) {
+      throw new ForbiddenException({ code: 'CISO_REQUIRED', message: 'Chỉ Giám đốc Bảo mật (CISO) mới có quyền thu hồi khẩn cấp.' });
     }
     const client = await this.pool.connect();
     try {
@@ -56,7 +56,7 @@ export class AssetsService {
       await client.query(
         `INSERT INTO audit_logs (actor_id, actor_type, action, entity_type, entity_id, outcome, metadata)
          VALUES ($1, 'USER', 'EMERGENCY_REVOKE', 'CRYPTO_ASSET', $2, 'SUCCESS', $3::jsonb)`,
-        [user.id, id, JSON.stringify({ reason: reason?.trim() || 'Thu hồi khẩn cấp bởi Security Admin', emergency: true })]
+        [user.id, id, JSON.stringify({ reason: reason?.trim() || 'Thu hồi khẩn cấp bởi Giám đốc Bảo mật (CISO)', emergency: true })]
       );
 
       await this.notifications.enqueueAsset(client, id, 'ASSET_REVOKED', 'emergency-admin');

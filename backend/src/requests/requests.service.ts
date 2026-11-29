@@ -14,7 +14,7 @@ export class RequestsService {
 
   async list(user: AuthUser) {
     const select=`SELECT r.*,u.display_name creator_name,d.name department_name,a.asset_code target_asset_code FROM requests r JOIN users u ON u.id=r.creator_id JOIN departments d ON d.id=r.department_id LEFT JOIN crypto_assets a ON a.id=r.target_asset_id`;
-    if (user.roles.includes('ADMIN')) return (await this.pool.query<RequestRow>(`${select} ORDER BY r.submitted_at DESC LIMIT 100`)).rows.map(presentRequest);
+    if (user.roles.includes('CISO')) return (await this.pool.query<RequestRow>(`${select} ORDER BY r.submitted_at DESC LIMIT 100`)).rows.map(presentRequest);
     if (user.roles.includes('APPROVER')) return (await this.pool.query<RequestRow>(`${select} WHERE r.department_id = ANY($1::uuid[]) ORDER BY r.emergency DESC, r.submitted_at ASC LIMIT 100`, [user.approverDepartmentIds])).rows.map(presentRequest);
     return (await this.pool.query<RequestRow>(`${select} WHERE r.creator_id = $1 ORDER BY r.submitted_at DESC LIMIT 100`, [user.id])).rows.map(presentRequest);
   }
@@ -72,7 +72,7 @@ export class RequestsService {
     const found = await this.pool.query<RequestRow>('SELECT r.*,u.display_name creator_name,d.name department_name,a.asset_code target_asset_code FROM requests r JOIN users u ON u.id=r.creator_id JOIN departments d ON d.id=r.department_id LEFT JOIN crypto_assets a ON a.id=r.target_asset_id WHERE r.id = $1', [requestId]);
     const request = found.rows[0];
     if (!request) throw new NotFoundException({ code: 'REQUEST_NOT_FOUND', message: 'Không tìm thấy yêu cầu.' });
-    const allowed = user.roles.includes('ADMIN') || request.creator_id === user.id || (user.roles.includes('APPROVER') && user.approverDepartmentIds.includes(request.department_id));
+    const allowed = user.roles.includes('CISO') || request.creator_id === user.id || (user.roles.includes('APPROVER') && user.approverDepartmentIds.includes(request.department_id));
     if (!allowed) throw new NotFoundException({ code: 'REQUEST_NOT_FOUND', message: 'Không tìm thấy yêu cầu.' });
     const decision = await this.pool.query('SELECT decision,comment,approver_id,decided_at FROM request_decisions WHERE request_id=$1', [requestId]);
     return { ...presentRequest(request), decision: decision.rows[0] ? { decision:decision.rows[0].decision,comment:decision.rows[0].comment,approverId:decision.rows[0].approver_id,decidedAt:decision.rows[0].decided_at } : null };

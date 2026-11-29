@@ -108,9 +108,10 @@ export function CreateUserDialog({
             <label className="form-field">
               <span>Vai trò chính <em>*</em></span>
               <select value={role} onChange={(event) => { setRole(event.target.value as UserRole); setScopes([]); }}>
-                <option value="USER">Nhân viên</option>
-                <option value="APPROVER">Người phê duyệt</option>
-                <option value="ADMIN">Security Admin</option>
+                <option value="USER">Nhân viên (Requester)</option>
+                <option value="APPROVER">Người phê duyệt (Approver)</option>
+                <option value="CISO">Giám đốc Bảo mật (CISO)</option>
+                <option value="ADMIN">Quản trị hệ thống (System Admin)</option>
               </select>
             </label>
           </div>

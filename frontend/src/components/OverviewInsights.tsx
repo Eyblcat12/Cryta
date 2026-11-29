@@ -28,12 +28,19 @@ export const insightData: Record<UserRole, {
     donutTitle: 'Kết quả 30 ngày', donutTotal: '0', donutCaption: 'yêu cầu',
     segments: [{ label: 'Phê duyệt', value: 0, tone: 'green' }, { label: 'Từ chối', value: 0, tone: 'red' }, { label: 'Chờ xử lý', value: 0, tone: 'amber' }],
   },
-  ADMIN: {
-    eyebrow: 'Toàn hệ thống', title: 'Tăng trưởng tài sản', description: 'Tài sản được quản lý trên toàn tổ chức trong 6 tháng.',
+  CISO: {
+    eyebrow: 'An toàn thông tin', title: 'Tăng trưởng tài sản mật mã', description: 'Tài sản được quản lý trên toàn tổ chức trong 6 tháng.',
     trendLabel: 'Tài sản hiện tại', trendValue: '0', trendChange: 'Đang cập nhật từ hệ thống',
     periods: ['T4', 'T5', 'T6', 'T7', 'T8', 'T9'], values: [0, 0, 0, 0, 0, 0],
     donutTitle: 'Trạng thái toàn hệ thống', donutTotal: '0', donutCaption: 'tài sản',
     segments: [{ label: 'Hoạt động', value: 0, tone: 'green' }, { label: 'Sắp hết hạn', value: 0, tone: 'amber' }, { label: 'Khác', value: 0, tone: 'neutral' }],
+  },
+  ADMIN: {
+    eyebrow: 'Hệ thống & Tổ chức', title: 'Tăng trưởng tài khoản', description: 'Tài khoản người dùng được cấp phát trong 6 tháng gần nhất.',
+    trendLabel: 'Tổng tài khoản', trendValue: '0', trendChange: 'Đang cập nhật từ hệ thống',
+    periods: ['T4', 'T5', 'T6', 'T7', 'T8', 'T9'], values: [0, 0, 0, 0, 0, 0],
+    donutTitle: 'Trạng thái người dùng', donutTotal: '0', donutCaption: 'tài khoản',
+    segments: [{ label: 'Hoạt động', value: 0, tone: 'green' }, { label: 'Vô hiệu hóa', value: 0, tone: 'neutral' }],
   },
 };
 
@@ -46,13 +53,16 @@ export function OverviewInsights({ role, dashboard }: { role: UserRole; dashboar
     REJECTED: { label: 'Từ chối', tone: 'red' },
     PENDING: { label: 'Chờ xử lý', tone: 'amber' },
     ACTIVE: { label: 'Hoạt động', tone: 'green' },
+    INACTIVE: { label: 'Vô hiệu hóa', tone: 'neutral' },
+    LOCKED: { label: 'Bị khóa', tone: 'red' },
     EXPIRING_SOON: { label: 'Sắp hết hạn', tone: 'amber' },
     EXPIRED: { label: 'Đã hết hạn', tone: 'neutral' },
     REVOKED: { label: 'Đã thu hồi', tone: 'red' },
     SUPERSEDED: { label: 'Đã thay thế', tone: 'blue' },
   };
-  const liveTrend = Array.isArray(dashboard?.trend) && dashboard.trend.length ? dashboard.trend : null;
-  const liveSegments = Array.isArray(dashboard?.composition) ? dashboard.composition : null;
+  const matchingDashboard = !dashboard?.role || dashboard.role === role ? dashboard : undefined;
+  const liveTrend = Array.isArray(matchingDashboard?.trend) && matchingDashboard.trend.length ? matchingDashboard.trend : null;
+  const liveSegments = Array.isArray(matchingDashboard?.composition) ? matchingDashboard.composition : null;
   const values = (liveTrend ?? fallback.values.map((value, index) => ({ period: fallback.periods[index], value }))).map((item: any) => Number(item.value));
   const periods = (liveTrend ?? fallback.periods.map((period) => ({ period }))).map((item: any) => {
     const raw = String(item.period);
@@ -69,10 +79,12 @@ export function OverviewInsights({ role, dashboard }: { role: UserRole; dashboar
   }));
   const segmentTotal = segments.reduce((sum: number, item: any) => sum + item.value, 0);
   const currentValue = role === 'APPROVER'
-    ? Number(dashboard?.metrics?.approved ?? 0) + Number(dashboard?.metrics?.rejected ?? 0)
-    : role === 'ADMIN'
-      ? Number(dashboard?.metrics?.total_assets ?? segmentTotal)
-      : Number(dashboard?.metrics?.total ?? segmentTotal);
+    ? Number(matchingDashboard?.metrics?.approved ?? 0) + Number(matchingDashboard?.metrics?.rejected ?? 0)
+    : role === 'CISO'
+      ? Number(matchingDashboard?.metrics?.total_assets ?? segmentTotal)
+      : role === 'ADMIN'
+        ? Number(matchingDashboard?.metrics?.total_users ?? segmentTotal)
+        : Number(matchingDashboard?.metrics?.total ?? segmentTotal);
   const data = { ...fallback, periods, values, segments, trendValue: String(currentValue), trendChange: 'Cập nhật trực tiếp từ hệ thống', donutTotal: String(segmentTotal) };
   const width = 560;
   const height = 142;
@@ -121,10 +133,10 @@ export function OverviewInsights({ role, dashboard }: { role: UserRole; dashboar
             <polyline className="trend-line" points={points} />
             {data.values.map((value: number, index: number) => {
               const [x, y] = points.split(' ')[index].split(',');
-              return <circle key={data.periods[index]} className="trend-point" cx={x} cy={y} r="3.5"><title>{data.periods[index]}: {value}</title></circle>;
+              return <circle key={`${data.periods[index]}-${index}`} className="trend-point" cx={x} cy={y} r="3.5"><title>{data.periods[index]}: {value}</title></circle>;
             })}
           </svg>
-          <figcaption>{data.periods.map((period: string) => <span key={period}>{period}</span>)}</figcaption>
+          <figcaption>{data.periods.map((period: string, index: number) => <span key={`${period}-${index}`}>{period}</span>)}</figcaption>
         </figure>
       </article>
 

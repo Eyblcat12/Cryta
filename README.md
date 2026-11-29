@@ -18,9 +18,10 @@ Mật khẩu local chung: `Password@123`.
 
 | Vai trò | Email |
 |---|---|
-| User | `dev.nguyen@congty.com` |
+| User (Requester) | `dev.nguyen@congty.com` |
 | Approver | `it.manager@congty.com` |
-| Security Admin | `admin@congty.com` |
+| Giám đốc Bảo mật (CISO) | `ciso@congty.com` |
+| Quản trị hệ thống (System Admin) | `admin@congty.com` |
 
 Đổi hoặc loại bỏ toàn bộ tài khoản mẫu trước khi triển khai thật.
 

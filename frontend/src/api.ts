@@ -38,6 +38,7 @@ export const api={
   userReference(){return request<{departments:Array<{id:string;code:string;name:string}>;roles:Array<{code:string;name:string}>}>('/users/reference-data')},
   createUser(body:unknown){return request('/users',{method:'POST',body:JSON.stringify(body)})},
   updateUserStatus(id:string,status:'ACTIVE'|'INACTIVE'|'LOCKED'){return request(`/users/${id}/status`,{method:'PATCH',body:JSON.stringify({status})})},
+  updateUserAccess(id:string,body:{roles:string[];approverDepartmentIds:string[]}){return request(`/users/${id}/access`,{method:'PUT',body:JSON.stringify(body)})},
   auditLogs(){return request<any[]>('/audit-logs?limit=100')},
   createRequest(body:unknown){return request('/requests',{method:'POST',body:JSON.stringify(body)})},
   decide(id:string,body:unknown){return request(`/requests/${id}/decision`,{method:'POST',body:JSON.stringify(body)})},

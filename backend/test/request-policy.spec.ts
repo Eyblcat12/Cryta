@@ -21,8 +21,9 @@ describe('request decision policy', () => {
     expect(() => assertCanDecide(approver, { creatorId: 'user-1', departmentId: 'finance', status: 'PENDING' })).toThrowError(/phạm vi/);
   });
 
-  it('blocks security admins from deciding', () => {
+  it('blocks security admins and ciso from deciding', () => {
     expect(() => assertCanDecide({ ...approver, roles: ['ADMIN'] }, { creatorId: 'user-1', departmentId: 'it', status: 'PENDING' })).toThrowError(/người phê duyệt/);
+    expect(() => assertCanDecide({ ...approver, roles: ['CISO'] }, { creatorId: 'user-1', departmentId: 'it', status: 'PENDING' })).toThrowError(/người phê duyệt/);
   });
 
   it('rejects a stale decision', () => {
@@ -39,8 +40,9 @@ describe('request creation policy', () => {
     expect(() => assertCanCreateRequest({ ...approver, roles: ['USER'] }, 'CREATE', 'asset-1')).toThrowError(/cấp mới/);
   });
 
-  it('blocks admins from creating business requests', () => {
-    expect(() => assertCanCreateRequest({ ...approver, roles: ['ADMIN'] }, 'CREATE')).toThrowError(/Quản trị bảo mật/);
+  it('blocks admins and ciso from creating business requests', () => {
+    expect(() => assertCanCreateRequest({ ...approver, roles: ['ADMIN'] }, 'CREATE')).toThrowError(/Quản trị hệ thống/);
+    expect(() => assertCanCreateRequest({ ...approver, roles: ['CISO'] }, 'CREATE')).toThrowError(/Giám đốc Bảo mật/);
   });
 
   it('allows only the owner to change an active asset', () => {
