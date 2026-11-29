@@ -51,13 +51,15 @@ export function DecisionDialog({
           <button ref={closeRef} className="icon-button" onClick={onClose} aria-label="Đóng"><X size={20} /></button>
         </header>
         <form onSubmit={submit} noValidate>
-          <div className={`inline-alert ${action === 'APPROVE' ? '' : 'inline-alert-danger'}`}>
-            <ShieldCheck size={19} />
-            <div>
-              <strong>{action === 'APPROVE' ? 'Đã vượt qua kiểm tra bắt buộc' : 'Người gửi cần biết cách khắc phục'}</strong>
-              <p>{action === 'APPROVE' ? 'Scope, Separation of Duties và trạng thái tài sản đều hợp lệ.' : 'Lý do từ chối phải cụ thể, không chứa dữ liệu bí mật.'}</p>
+          {action === 'REJECT' && (
+            <div className="inline-alert inline-alert-danger">
+              <ShieldCheck size={19} />
+              <div>
+                <strong>Người gửi cần biết cách khắc phục</strong>
+                <p>Lý do từ chối phải cụ thể, không chứa dữ liệu bí mật.</p>
+              </div>
             </div>
-          </div>
+          )}
           <label className={`form-field ${invalid ? 'field-error' : ''}`}>
             <span>Ghi chú quyết định {action === 'REJECT' && <em>*</em>}</span>
             <textarea
