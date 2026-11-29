@@ -75,14 +75,14 @@ export function RequestDrawer({
                 <span />
                 <div>
                   <strong>{request.status === 'PENDING' ? 'Đang chờ phê duyệt' : 'Đã có quyết định'}</strong>
-                  <small>{request.status === 'PENDING' ? 'Người phê duyệt phạm vi đã được thông báo' : request.approver ?? 'Hệ thống'}</small>
+                  <small>{request.status === 'PENDING' ? 'Người phụ trách phòng ban đã nhận thông báo' : request.approver ?? 'Hệ thống'}</small>
                 </div>
               </li>
               <li className={request.status === 'COMPLETED' ? 'done' : ''}>
                 <span />
                 <div>
-                  <strong>{request.status === 'COMPLETED' ? 'Đã hoàn tất' : 'Chờ kết quả xử lý'}</strong>
-                  <small>Mọi thay đổi sẽ được ghi vào Audit Log</small>
+                  <strong>{request.status === 'COMPLETED' ? 'Đã hoàn tất' : 'Cấp phát tài sản'}</strong>
+                  <small>{request.status === 'COMPLETED' ? 'Tài sản đã sẵn sàng sử dụng' : 'Hệ thống tự động cấp phát sau khi được duyệt'}</small>
                 </div>
               </li>
             </ol>

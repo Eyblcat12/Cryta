@@ -74,7 +74,7 @@ export function ApproverDashboard({
         <div>
           <p className="eyebrow">Trung tâm phê duyệt</p>
           <h1 id="page-title">Hàng chờ cần quyết định</h1>
-          <p className="page-subtitle">Ưu tiên yêu cầu mới nhất, kiểm tra chính sách và phân tách nhiệm vụ (SoD) trước khi duyệt.</p>
+          <p className="page-subtitle">Xem xét và phê duyệt các yêu cầu từ thành viên trong đơn vị.</p>
         </div>
         {emergencyCount > 0 && (
           <button
@@ -163,7 +163,7 @@ export function ApproverDashboard({
                         <strong>{item.person}</strong>
                         <small className="cell-subtitle">
                           {item.department}
-                          {item.isSelf && ' · Đơn của bạn (SoD)'}
+                          {item.isSelf && ' · Đơn của bạn'}
                         </small>
                       </td>
                       <td>
@@ -181,7 +181,7 @@ export function ApproverDashboard({
                             className="primary-button"
                             style={{ padding: '0.32rem 0.65rem', fontSize: '0.82rem', minHeight: '32px' }}
                             disabled={item.isSelf}
-                            title={item.isSelf ? 'Vi phạm SoD: Không thể tự phê duyệt đơn do chính bạn tạo' : 'Phê duyệt yêu cầu này'}
+                            title={item.isSelf ? 'Không thể tự phê duyệt đơn do chính bạn tạo' : 'Phê duyệt yêu cầu này'}
                             onClick={() => onDecision('APPROVE', item.id)}
                           >
                             <Check size={14} /> Duyệt
@@ -190,7 +190,7 @@ export function ApproverDashboard({
                             className="danger-quiet-button"
                             style={{ padding: '0.32rem 0.6rem', fontSize: '0.82rem', minHeight: '32px' }}
                             disabled={item.isSelf}
-                            title={item.isSelf ? 'Vi phạm SoD: Không thể tự xử lý đơn do chính bạn tạo' : 'Từ chối yêu cầu này'}
+                            title={item.isSelf ? 'Không thể tự xử lý đơn do chính bạn tạo' : 'Từ chối yêu cầu này'}
                             onClick={() => onDecision('REJECT', item.id)}
                           >
                             Từ chối

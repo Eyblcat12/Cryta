@@ -225,21 +225,16 @@ export function RequestModal({
                 <textarea
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
-                  placeholder="Mô tả mục đích sử dụng và phạm vi cần thiết…"
+                  placeholder="Ví dụ: Cấp khóa SSH cho máy chủ triển khai dự án…"
                   aria-invalid={reasonInvalid}
                   aria-describedby="reason-help"
                 />
-                <small id="reason-help">{reasonInvalid ? 'Vui lòng nhập lý do để người duyệt có đủ thông tin.' : 'Không nhập private key, mật khẩu hoặc dữ liệu bí mật.'}</small>
+                <small id="reason-help">{reasonInvalid ? 'Vui lòng nhập lý do để quản lý dễ phê duyệt.' : 'Mô tả ngắn gọn mục đích và phạm vi sử dụng.'}</small>
               </label>
-              {type === 'REVOKE' ? (
+              {type === 'REVOKE' && (
                 <div className="inline-alert inline-alert-danger">
                   <ShieldAlert size={19} />
-                  <div><strong>Hành động không thể hoàn tác</strong><p>Tài sản đã thu hồi không thể chuyển lại Active. Bạn sẽ xác nhận hậu quả ở bước tiếp theo.</p></div>
-                </div>
-              ) : (
-                <div className="policy-preview">
-                  <ShieldCheck size={19} />
-                  <div><strong>Kiểm tra chính sách tự động</strong><p>Thông số sẽ được kiểm tra trước khi yêu cầu được gửi. Người tạo không thể tự phê duyệt.</p></div>
+                  <div><strong>Lưu ý khi thu hồi</strong><p>Tài sản sau khi thu hồi sẽ ngừng hiệu lực vĩnh viễn và không thể khôi phục.</p></div>
                 </div>
               )}
             </>

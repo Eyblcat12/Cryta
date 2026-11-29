@@ -45,8 +45,8 @@ export function DecisionDialog({
         <header>
           <div>
             <p className="eyebrow">Xác nhận quyết định</p>
-            <h2 id="decision-title">{action === 'APPROVE' ? `Phê duyệt ${requestId}` : `Từ chối ${requestId}`}</h2>
-            <span>Quyết định sẽ được ghi Audit Log và thông báo cho người gửi.</span>
+            <h2 id="decision-title">{action === 'APPROVE' ? 'Phê duyệt yêu cầu' : 'Từ chối yêu cầu'}</h2>
+            <span>Xác nhận quyết định của bạn cho đơn {requestId.slice(0, 8)}.</span>
           </div>
           <button ref={closeRef} className="icon-button" onClick={onClose} aria-label="Đóng"><X size={20} /></button>
         </header>
@@ -55,8 +55,8 @@ export function DecisionDialog({
             <div className="inline-alert inline-alert-danger">
               <ShieldCheck size={19} />
               <div>
-                <strong>Người gửi cần biết cách khắc phục</strong>
-                <p>Lý do từ chối phải cụ thể, không chứa dữ liệu bí mật.</p>
+                <strong>Vui lòng nêu rõ lý do từ chối</strong>
+                <p>Thông tin này giúp người gửi hiểu và điều chỉnh lại yêu cầu cho đúng.</p>
               </div>
             </div>
           )}
@@ -65,11 +65,11 @@ export function DecisionDialog({
             <textarea
               value={note}
               onChange={(event) => setNote(event.target.value)}
-              placeholder={action === 'APPROVE' ? 'Ghi chú tùy chọn cho người gửi…' : 'Nêu rõ lý do và cách sửa yêu cầu…'}
+              placeholder={action === 'APPROVE' ? 'Ghi chú tùy chọn cho người gửi…' : 'Nêu rõ lý do từ chối yêu cầu…'}
               aria-invalid={invalid}
               aria-describedby="decision-help"
             />
-            <small id="decision-help">{invalid ? 'Vui lòng nhập lý do từ chối.' : 'Không nhập private key, token hoặc dữ liệu bí mật.'}</small>
+            {invalid && <small id="decision-help">Vui lòng nhập lý do từ chối (tối thiểu 5 ký tự).</small>}
           </label>
           {submitError && <div className="login-error" role="alert">{submitError}</div>}
           <footer>

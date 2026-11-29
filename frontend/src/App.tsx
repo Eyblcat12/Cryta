@@ -337,14 +337,6 @@ function App() {
           </div>
         </nav>
 
-        <div className="security-note">
-          <div className="security-icon"><ShieldCheck size={17} /></div>
-          <div>
-            <strong>Phiên được bảo vệ</strong>
-            <span>Cookie HttpOnly · refresh rotation</span>
-          </div>
-        </div>
-
         <button className="profile-card" aria-label="Mở menu tài khoản">
           <span className="avatar">{currentRole.initials}</span>
           <span className="profile-copy">
@@ -464,7 +456,7 @@ function App() {
                 <article className="metric">
                   <div className="metric-icon metric-icon-blue"><Clock3 size={20} /></div>
                   <div><span>Yêu cầu chờ duyệt</span><strong>{pendingRequestCount}</strong></div>
-                  <span className="metric-caption">Đồng bộ từ máy chủ</span>
+                  <span className="metric-caption">Đang chờ xử lý</span>
                 </article>
                 <article className="metric">
                   <div className="metric-icon metric-icon-green"><CheckCircle2 size={20} /></div>
@@ -472,8 +464,6 @@ function App() {
                   <span className="metric-caption">{activeAssetCount}/{assets.length} tài sản</span>
                 </article>
               </section>
-
-              <OverviewInsights role="USER" dashboard={dashboard} />
 
               {priorityAsset && (
                 <section className="expiry-banner" aria-labelledby="expiry-title">
@@ -490,44 +480,6 @@ function App() {
                   </button>
                 </section>
               )}
-
-              <section className="lifecycle-section" aria-labelledby="lifecycle-title">
-                <header className="lifecycle-header">
-                  <div>
-                    <h2 id="lifecycle-title">Phân bổ thời hạn</h2>
-                    <p>Tài sản đang hiệu lực · cập nhật tự động</p>
-                  </div>
-                  <span className="lifecycle-summary"><strong>{expiringAssetCount}</strong> cần xử lý sớm</span>
-                </header>
-                <div className="lifecycle-layout">
-                  <figure className="distribution-figure">
-                    <div className="distribution-heading">
-                      <span>Theo thời gian còn lại</span>
-                      <strong>{assets.length} tài sản</strong>
-                    </div>
-                    <div className="distribution-bar" role="img" aria-label="Biểu đồ phân bổ tài sản">
-                      <span className="distribution-urgent" aria-hidden="true" />
-                      <span className="distribution-longterm" aria-hidden="true" />
-                    </div>
-                    <div className="distribution-legend">
-                      <div><span className="legend-mark mark-urgent" /><span><strong>{expiringAssetCount}</strong> ≤ 30 ngày</span></div>
-                      <div><span className="legend-mark mark-longterm" /><span><strong>{activeAssetCount - expiringAssetCount}</strong> &gt; 30 ngày</span></div>
-                    </div>
-                    <figcaption>Phân nhóm theo chính sách cảnh báo hiện tại.</figcaption>
-                  </figure>
-                  <div className="priority-panel">
-                    <span className="priority-label">Ưu tiên tiếp theo</span>
-                    <button disabled={!priorityAsset} onClick={() => priorityAsset && openRequest('RENEW', priorityAsset.id)}>
-                      <span className="priority-date"><strong>{priorityAsset?.daysLeft ?? '—'}</strong><small>ngày</small></span>
-                      <span className="priority-copy">
-                        <strong>{priorityAsset?.name ?? 'Không có tài sản cần xử lý'}</strong>
-                        <small>{priorityAsset ? `${priorityAsset.code} · ${priorityAsset.expiresAt}` : 'Hệ thống đang ổn định'}</small>
-                      </span>
-                      <ChevronRight size={16} />
-                    </button>
-                  </div>
-                </div>
-              </section>
 
               <section id="assets" className="content-section" aria-labelledby="assets-title">
                 <div className="section-heading">
@@ -663,6 +615,8 @@ function App() {
                   </div>
                 </section>
               </div>
+
+              <OverviewInsights role="USER" dashboard={dashboard} />
             </>
           ) : role === 'APPROVER' ? (
             <ApproverDashboard
@@ -697,8 +651,8 @@ function App() {
           )}
 
           <footer className="app-footer">
-            <span>Crypta · Quản lý vòng đời mật mã</span>
-            <span>Dữ liệu đồng bộ từ PostgreSQL</span>
+            <span>Crypta · Quản lý khóa mã hóa và chứng thư số</span>
+            <span>Hệ thống quản lý vòng đời nội bộ</span>
           </footer>
         </main>
       </div>

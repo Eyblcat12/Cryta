@@ -12,7 +12,6 @@ import {
 import { api, ApiError } from '../api';
 import type { UserRole } from '../types';
 import { EditAccessDialog } from './EditAccessDialog';
-import { OverviewInsights } from './OverviewInsights';
 import { StatusPill } from './StatusPill';
 import { TestEmailDialog } from './TestEmailDialog';
 
@@ -64,7 +63,7 @@ export function AdminDashboard({
     setChangingUser(target.id);
     try {
       await api.updateUserStatus(target.id, next);
-      onNotify(next === 'ACTIVE' ? 'Đã kích hoạt tài khoản.' : 'Đã vô hiệu hóa tài khoản và thu hồi các phiên.');
+      onNotify(next === 'ACTIVE' ? 'Đã kích hoạt tài khoản.' : 'Đã vô hiệu hóa tài khoản.');
       await onReload();
     } catch (error) {
       onNotify(error instanceof ApiError ? error.message : 'Không thể cập nhật tài khoản.');
@@ -77,10 +76,10 @@ export function AdminDashboard({
     <>
       <section id="overview" className="hero-section" aria-labelledby="page-title">
         <div>
-          <p className="eyebrow">Quản trị hệ thống (System Admin)</p>
-          <h1 id="page-title">Quản trị Người dùng &amp; Phòng ban</h1>
+          <p className="eyebrow">Quản trị tổ chức</p>
+          <h1 id="page-title">Người dùng &amp; Phòng ban</h1>
           <p className="page-subtitle">
-            Quản lý danh mục tổ chức, cấp tài khoản, phân vai trò và phạm vi phê duyệt (không can thiệp chính sách hay khóa mật mã).
+            Quản lý danh mục đơn vị, cấp tài khoản nhân sự và phân quyền vai trò trên hệ thống.
           </p>
         </div>
         <button className="primary-button" onClick={onCreateUser}>
@@ -102,7 +101,7 @@ export function AdminDashboard({
         <article className="metric">
           <div className="metric-icon metric-icon-amber"><ShieldCheck size={20} /></div>
           <div><span>Người phê duyệt</span><strong>{approvers}</strong></div>
-          <span className="metric-caption">{cisos} CISO · {admins} System Admin</span>
+          <span className="metric-caption">{cisos} CISO · {admins} Quản trị viên</span>
         </article>
         <article className="metric">
           <div className="metric-icon metric-icon-green"><CheckCircle2 size={20} /></div>
@@ -111,30 +110,28 @@ export function AdminDashboard({
         </article>
       </section>
 
-      <OverviewInsights role="ADMIN" dashboard={dashboard} />
-
       <div className="admin-overview-grid">
         <section className="content-section compact-section">
-          <div className="section-heading"><div><h2>Phân bổ 4 vai trò (SoD)</h2><p>Kiểm soát tách bạch đặc quyền.</p></div></div>
+          <div className="section-heading"><div><h2>Phân bổ vai trò</h2><p>Cơ cấu quyền hạn nhân sự hiện tại.</p></div></div>
           <div className="policy-summary">
-            <div><span>Nhân viên (USER)</span><strong>{users.filter((u) => u.roles?.includes('USER')).length} người</strong></div>
-            <div><span>Phê duyệt (APPROVER)</span><strong>{approvers} người</strong></div>
-            <div><span>Giám đốc Bảo mật (CISO)</span><strong>{cisos} người</strong></div>
-            <div><span>Quản trị hệ thống (ADMIN)</span><strong>{admins} người</strong></div>
+            <div><span>Nhân viên</span><strong>{users.filter((u) => u.roles?.includes('USER')).length} người</strong></div>
+            <div><span>Người phê duyệt</span><strong>{approvers} người</strong></div>
+            <div><span>Giám đốc Bảo mật</span><strong>{cisos} người</strong></div>
+            <div><span>Quản trị hệ thống</span><strong>{admins} người</strong></div>
           </div>
         </section>
 
         <section className="content-section compact-section">
-          <div className="section-heading"><div><h2>Dịch vụ Email hệ thống</h2><p>Cấu hình gửi thư thông báo nền.</p></div></div>
+          <div className="section-heading"><div><h2>Dịch vụ Email thông báo</h2><p>Cấu hình gửi thư tự động.</p></div></div>
           <div className="service-list">
             <div>
-              <span><Bell size={18} /><strong>Email SMTP</strong></span>
+              <span><Bell size={18} /><strong>Máy chủ SMTP</strong></span>
               <span className="service-actions">
                 <StatusPill label={dashboard?.services?.email === 'ENABLED' ? 'Đã bật' : 'Chưa bật'} tone={dashboard?.services?.email === 'ENABLED' ? 'success' : 'warning'} />
                 <button
                   className="text-button"
                   disabled={dashboard?.services?.email !== 'ENABLED'}
-                  title={dashboard?.services?.email === 'ENABLED' ? 'Gửi thư xác minh kết nối SMTP' : 'Bật SMTP trong .env và khởi động lại để gửi thử'}
+                  title={dashboard?.services?.email === 'ENABLED' ? 'Gửi thư kiểm tra kết nối SMTP' : 'Dịch vụ SMTP hiện đang tắt'}
                   onClick={() => setTestEmailOpen(true)}
                 >
                   <Send size={14} /> Gửi thử
@@ -145,9 +142,93 @@ export function AdminDashboard({
         </section>
       </div>
 
+      <section id="users" className="content-section" aria-labelledby="users-title">
+        <div className="section-heading">
+          <div><h2 id="users-title">Quản trị tài khoản &amp; Phân quyền</h2><p>Cấp tài khoản mới, phân vai trò và phạm vi phòng ban cho nhân sự.</p></div>
+          <div className="heading-actions">
+            <span className="filter-button"><Users size={16} />{visibleUsers.length} tài khoản</span>
+            <button className="primary-button" onClick={onCreateUser}><Plus size={17} /> Thêm người dùng</button>
+          </div>
+        </div>
+        <div className="table-shell">
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Người dùng</th>
+                  <th>Vai trò &amp; Phạm vi</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleUsers.map((target) => {
+                  const scopeNames = (target.approverDepartmentIds ?? [])
+                    .map((id: string) => departments.find((d) => d.id === id)?.code)
+                    .filter(Boolean)
+                    .join(', ');
+                  const lastLoginLabel = target.lastLoginAt
+                    ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(target.lastLoginAt))
+                    : 'Chưa đăng nhập';
+                  return (
+                    <tr key={target.id}>
+                      <td style={{ whiteSpace: 'normal' }}>
+                        <strong>{target.displayName}</strong>
+                        <small className="cell-subtitle">{target.email} · {target.departmentName}</small>
+                      </td>
+                      <td style={{ whiteSpace: 'normal' }}>
+                        <strong>{target.roles?.join(', ') || '—'}</strong>
+                        {scopeNames && <small className="cell-subtitle">Phạm vi: {scopeNames}</small>}
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+                          <StatusPill
+                            label={target.status === 'ACTIVE' ? 'Hoạt động' : target.status === 'LOCKED' ? 'Bị khóa' : 'Vô hiệu hóa'}
+                            tone={target.status === 'ACTIVE' ? 'success' : target.status === 'LOCKED' ? 'danger' : 'neutral'}
+                          />
+                          <small className="cell-subtitle">{lastLoginLabel}</small>
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', gap: '0.45rem', justifyContent: 'flex-end' }}>
+                          <button
+                            className="secondary-button"
+                            style={{ padding: '0.32rem 0.65rem', fontSize: '0.82rem', minHeight: '32px' }}
+                            disabled={target.id === currentUserId}
+                            title={target.id === currentUserId ? 'Không thể tự sửa quyền chính mình' : 'Phân vai trò & phạm vi'}
+                            onClick={() => setEditingAccess({
+                              id: target.id,
+                              displayName: target.displayName,
+                              email: target.email,
+                              roles: target.roles ?? ['USER'],
+                              approverDepartmentIds: target.approverDepartmentIds ?? [],
+                            })}
+                          >
+                            Phân quyền
+                          </button>
+                          <button
+                            className={target.status === 'ACTIVE' ? 'danger-quiet-button' : 'secondary-button'}
+                            style={{ padding: '0.32rem 0.65rem', fontSize: '0.82rem', minHeight: '32px' }}
+                            disabled={changingUser === target.id || target.id === currentUserId}
+                            title={target.id === currentUserId ? 'Không thể vô hiệu hóa chính mình' : ''}
+                            onClick={() => void changeStatus(target)}
+                          >
+                            {changingUser === target.id ? 'Đang lưu…' : target.status === 'ACTIVE' ? 'Vô hiệu hóa' : 'Kích hoạt'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <section id="departments" className="content-section" aria-labelledby="departments-title">
         <div className="section-heading">
-          <div><h2 id="departments-title">Danh mục Phòng ban (UC-13)</h2><p>Cơ cấu đơn vị dùng để phân luồng phê duyệt theo phạm vi.</p></div>
+          <div><h2 id="departments-title">Danh mục phòng ban</h2><p>Cơ cấu đơn vị trong tổ chức.</p></div>
           <span className="filter-button"><Building2 size={16} />{departments.length} phòng ban</span>
         </div>
         <div className="table-shell">
@@ -158,7 +239,7 @@ export function AdminDashboard({
                   <th>Mã phòng ban</th>
                   <th>Tên phòng ban</th>
                   <th>Nhân sự</th>
-                  <th>Approver phụ trách</th>
+                  <th>Phụ trách duyệt</th>
                   <th>Trạng thái</th>
                 </tr>
               </thead>
@@ -175,83 +256,6 @@ export function AdminDashboard({
                       <td>{members} người</td>
                       <td>{deptApprovers} người</td>
                       <td><StatusPill label="Hoạt động" tone="success" /></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section id="users" className="content-section" aria-labelledby="users-title">
-        <div className="section-heading">
-          <div><h2 id="users-title">Quản trị tài khoản &amp; Phân quyền (UC-14, UC-15)</h2><p>Vô hiệu hóa hoặc đổi quyền sẽ thu hồi toàn bộ phiên đăng nhập hiện tại.</p></div>
-          <div className="heading-actions">
-            <span className="filter-button"><Users size={16} />{visibleUsers.length} tài khoản</span>
-            <button className="primary-button" onClick={onCreateUser}><Plus size={17} /> Thêm người dùng</button>
-          </div>
-        </div>
-        <div className="table-shell">
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Người dùng</th>
-                  <th>Phòng ban</th>
-                  <th>Vai trò &amp; Phạm vi</th>
-                  <th>Trạng thái</th>
-                  <th>Lần đăng nhập cuối</th>
-                  <th><span className="sr-only">Thao tác</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleUsers.map((target) => {
-                  const scopeNames = (target.approverDepartmentIds ?? [])
-                    .map((id: string) => departments.find((d) => d.id === id)?.code)
-                    .filter(Boolean)
-                    .join(', ');
-                  return (
-                    <tr key={target.id}>
-                      <td><strong>{target.displayName}</strong><small className="cell-subtitle">{target.email}</small></td>
-                      <td>{target.departmentName}</td>
-                      <td>
-                        <strong>{target.roles?.join(', ') || '—'}</strong>
-                        {scopeNames && <small className="cell-subtitle">Scope: {scopeNames}</small>}
-                      </td>
-                      <td>
-                        <StatusPill
-                          label={target.status === 'ACTIVE' ? 'Hoạt động' : target.status === 'LOCKED' ? 'Bị khóa' : 'Vô hiệu hóa'}
-                          tone={target.status === 'ACTIVE' ? 'success' : target.status === 'LOCKED' ? 'danger' : 'neutral'}
-                        />
-                      </td>
-                      <td>{target.lastLoginAt ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(target.lastLoginAt)) : 'Chưa đăng nhập'}</td>
-                      <td>
-                        <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                          <button
-                            className="secondary-button"
-                            disabled={target.id === currentUserId}
-                            title={target.id === currentUserId ? 'Không thể tự sửa quyền chính mình' : 'Phân vai trò & Scope'}
-                            onClick={() => setEditingAccess({
-                              id: target.id,
-                              displayName: target.displayName,
-                              email: target.email,
-                              roles: target.roles ?? ['USER'],
-                              approverDepartmentIds: target.approverDepartmentIds ?? [],
-                            })}
-                          >
-                            Phân quyền
-                          </button>
-                          <button
-                            className={target.status === 'ACTIVE' ? 'danger-quiet-button' : 'secondary-button'}
-                            disabled={changingUser === target.id || target.id === currentUserId}
-                            title={target.id === currentUserId ? 'Không thể vô hiệu hóa chính mình' : ''}
-                            onClick={() => void changeStatus(target)}
-                          >
-                            {changingUser === target.id ? 'Đang lưu…' : target.status === 'ACTIVE' ? 'Vô hiệu hóa' : 'Kích hoạt'}
-                          </button>
-                        </div>
-                      </td>
                     </tr>
                   );
                 })}

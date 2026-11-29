@@ -53,9 +53,9 @@ export function EditAccessDialog({
       <section ref={dialogRef} className="request-modal" role="dialog" aria-modal="true" aria-labelledby="edit-access-title">
         <header>
           <div>
-            <p className="eyebrow">Phân tách nhiệm vụ (SoD)</p>
+            <p className="eyebrow">Phân quyền truy cập</p>
             <h2 id="edit-access-title">Phân quyền: {target.displayName}</h2>
-            <span>{target.email} · Thay đổi vai trò sẽ làm mới phiên đăng nhập.</span>
+            <span>{target.email}</span>
           </div>
           <button ref={closeRef} className="icon-button" onClick={onClose} aria-label="Đóng"><X size={20} /></button>
         </header>

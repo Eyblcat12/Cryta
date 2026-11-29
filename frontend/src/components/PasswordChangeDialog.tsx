@@ -73,7 +73,7 @@ export function PasswordChangeDialog({
               required
               minLength={6}
             />
-            <small>Ít nhất 6 ký tự (đã được nới lỏng cho môi trường test).</small>
+            <small>Mật khẩu mới cần tối thiểu 6 ký tự.</small>
           </label>
           <label className="form-field">
             <span>Nhập lại mật khẩu mới</span>

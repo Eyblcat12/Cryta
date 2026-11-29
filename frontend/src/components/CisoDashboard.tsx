@@ -42,6 +42,14 @@ export function CisoDashboard({
   const watched = assets.filter((asset) => asset.status === 'EXPIRING_SOON' || asset.status === 'EXPIRED');
   const revokedCount = assets.filter((asset) => asset.status === 'REVOKED').length;
 
+  const uniquePolicies = Array.from(
+    policies.reduce((acc, item) => {
+      const prev = acc.get(item.code);
+      if (!prev || item.version > prev.version) acc.set(item.code, item);
+      return acc;
+    }, new Map<string, PolicyOption>()).values()
+  );
+
   const visibleAssets = assets.filter((asset) => {
     const matchesTab =
       assetFilter === 'ALL'
@@ -69,14 +77,14 @@ export function CisoDashboard({
     <>
       <section id="overview" className="hero-section" aria-labelledby="page-title">
         <div>
-          <p className="eyebrow">Giám đốc Bảo mật (CISO)</p>
-          <h1 id="page-title">Giám sát an toàn &amp; Chính sách mật mã</h1>
+          <p className="eyebrow">Giám sát an toàn</p>
+          <h1 id="page-title">Bảo mật khóa &amp; Chính sách</h1>
           <p className="page-subtitle">
-            Ban hành tiêu chuẩn mật mã, thu hồi khẩn cấp tài sản lộ khóa và kiểm toán nhật ký hệ thống.
+            Quản lý tiêu chuẩn mật mã, giám sát rủi ro vòng đời và kiểm toán hoạt động toàn công ty.
           </p>
         </div>
         <button className="primary-button" onClick={() => scrollToElement('audit-log')}>
-          <Search size={18} /> Tra cứu Audit Log
+          <Search size={18} /> Tra cứu nhật ký
         </button>
       </section>
 
@@ -89,50 +97,50 @@ export function CisoDashboard({
         <article className="metric">
           <div className="metric-icon metric-icon-amber"><CalendarClock size={20} /></div>
           <div><span>Sắp hết hạn</span><strong>{dashboard?.metrics?.expiring ?? watched.length}</strong></div>
-          <span className="metric-caption">Cần xử lý sớm</span>
+          <span className="metric-caption">Cần gia hạn sớm</span>
         </article>
         <article className="metric">
           <div className="metric-icon"><ShieldAlert size={20} /></div>
           <div><span>Đã thu hồi</span><strong>{dashboard?.metrics?.revoked ?? revokedCount}</strong></div>
-          <span className="metric-caption">Vô hiệu hóa hiệu lực</span>
+          <span className="metric-caption">Đã ngừng hiệu lực</span>
         </article>
         <article className="metric">
           <div className="metric-icon metric-icon-green"><CheckCircle2 size={20} /></div>
-          <div><span>Chính sách hiệu lực</span><strong>{dashboard?.metrics?.active_policies ?? policies.length}</strong></div>
-          <span className="metric-caption">{policies.length} phiên bản</span>
+          <div><span>Chính sách hiệu lực</span><strong>{dashboard?.metrics?.active_policies ?? uniquePolicies.length}</strong></div>
+          <span className="metric-caption">Đang áp dụng</span>
         </article>
       </section>
 
-      <OverviewInsights role="CISO" dashboard={dashboard} />
-
       <div className="admin-overview-grid">
-        <section className="content-section compact-section">
-          <div className="section-heading"><div><h2>Cảnh báo ưu tiên</h2><p>Rủi ro vòng đời khóa và chứng thư.</p></div></div>
-          <div className="admin-alert-list">
-            <button onClick={() => { setAssetFilter('WATCHED'); scrollToElement('ciso-assets'); }}>
-              <span className="alert-number alert-warning">{watched.length}</span>
-              <span><strong>Tài sản hết hạn hoặc sắp hết hạn</strong><small>Bấm để lọc danh sách cần gia hạn</small></span>
-              <ChevronRight size={18} />
-            </button>
-            <button onClick={() => { setAssetFilter('REVOKED'); scrollToElement('ciso-assets'); }}>
-              <span className="alert-number alert-info">{revokedCount}</span>
-              <span><strong>Tài sản đã thu hồi</strong><small>Theo dõi lịch sử sự cố và thu hồi khẩn cấp</small></span>
-              <ChevronRight size={18} />
-            </button>
+        <section id="policy" className="content-section compact-section">
+          <div className="section-heading">
+            <div><h2>Chính sách mật mã</h2><p>Quy chuẩn thuật toán và thời hạn toàn công ty.</p></div>
+            {onOpenPolicyModal && (
+              <button className="primary-button" style={{ padding: '0.35rem 0.75rem', fontSize: '0.85rem' }} onClick={onOpenPolicyModal}>
+                <Settings size={14} /> Quản lý chính sách
+              </button>
+            )}
+          </div>
+          <div className="policy-summary">
+            <div><span>Chính sách đang bật</span><strong>{uniquePolicies.length} bộ chuẩn</strong></div>
+            <div><span>Danh mục chuẩn</span><strong>{uniquePolicies.map((item) => item.code).join(', ') || 'Chưa có'}</strong></div>
+            <div><span>Phiên bản mới nhất</span><strong>v{Math.max(0, ...uniquePolicies.map((item) => item.version))}</strong></div>
           </div>
         </section>
 
         <section className="content-section compact-section">
-          <div className="section-heading"><div><h2>Hạ tầng bảo mật</h2><p>Trạng thái dịch vụ mật mã hiện tại.</p></div></div>
-          <div className="service-list">
-            <div>
-              <span><Database size={18} /><strong>Crypto Provider (KMS/CA)</strong></span>
-              <StatusPill label={dashboard?.services?.cryptoProvider === 'HTTP' ? 'Đã kết nối' : 'Mô phỏng'} tone={dashboard?.services?.cryptoProvider === 'HTTP' ? 'success' : 'warning'} />
-            </div>
-            <div>
-              <span><CalendarClock size={18} /><strong>Expiry Scan Worker</strong></span>
-              <StatusPill label="Đang hoạt động" tone="success" />
-            </div>
+          <div className="section-heading"><div><h2>Cảnh báo &amp; Hệ thống</h2><p>Theo dõi tình trạng vận hành bảo mật.</p></div></div>
+          <div className="admin-alert-list">
+            <button onClick={() => { setAssetFilter('WATCHED'); scrollToElement('ciso-assets'); }}>
+              <span className="alert-number alert-warning">{watched.length}</span>
+              <span><strong>Tài sản cần chú ý</strong><small>Sắp hết hạn hoặc đã quá hạn sử dụng</small></span>
+              <ChevronRight size={18} />
+            </button>
+            <button onClick={() => { setAssetFilter('REVOKED'); scrollToElement('ciso-assets'); }}>
+              <span className="alert-number alert-info">{revokedCount}</span>
+              <span><strong>Tài sản đã thu hồi</strong><small>Đã vô hiệu hóa trên hệ thống</small></span>
+              <ChevronRight size={18} />
+            </button>
           </div>
         </section>
       </div>
@@ -141,7 +149,7 @@ export function CisoDashboard({
         <div className="section-heading">
           <div>
             <h2 id="ciso-assets-title">Tài sản toàn hệ thống</h2>
-            <p>Bấm vào từng tài sản để xem chi tiết hoặc thực hiện Thu hồi khẩn cấp (CISO).</p>
+            <p>Chọn tài sản để xem thông tin hoặc thu hồi khẩn cấp khi phát hiện sự cố.</p>
           </div>
           <div className="heading-actions">
             <div className="filter-tabs" role="group" aria-label="Lọc tài sản toàn hệ thống">
@@ -199,25 +207,11 @@ export function CisoDashboard({
         </div>
       </section>
 
-      <section id="policy" className="content-section compact-section">
-        <div className="section-heading">
-          <div><h2>Chính sách mật mã hiện hành</h2><p>Ban hành và nâng cấp phiên bản tiêu chuẩn bảo mật (Policy Versioning).</p></div>
-          {onOpenPolicyModal && (
-            <button className="primary-button" onClick={onOpenPolicyModal}>
-              <Settings size={16} /> Quản lý chính sách
-            </button>
-          )}
-        </div>
-        <div className="policy-summary">
-          <div><span>Phiên bản hiệu lực</span><strong>{policies.length}</strong></div>
-          <div><span>Mã chính sách</span><strong>{policies.map((item) => item.code).join(', ') || 'Chưa có'}</strong></div>
-          <div><span>Phiên bản cao nhất</span><strong>v{Math.max(0, ...policies.map((item) => item.version))}</strong></div>
-        </div>
-      </section>
+      <OverviewInsights role="CISO" dashboard={dashboard} />
 
       <section id="audit-log" className="content-section" aria-labelledby="audit-title">
         <div className="section-heading">
-          <div><h2 id="audit-title">Nhật ký kiểm toán bất biến (Audit Log)</h2><p>Chỉ Giám đốc Bảo mật (CISO) được tra cứu; dữ liệu nhạy cảm đã được che.{needle && ` · ${visibleAudits.length} kết quả`}</p></div>
+          <div><h2 id="audit-title">Nhật ký kiểm toán (Audit Log)</h2><p>Lịch sử thao tác và sự kiện bảo mật toàn hệ thống.{needle && ` · ${visibleAudits.length} kết quả`}</p></div>
         </div>
         <div className="table-shell">
           <div className="table-scroll">
@@ -225,7 +219,7 @@ export function CisoDashboard({
               <thead>
                 <tr>
                   <th>Thời gian</th>
-                  <th>Actor</th>
+                  <th>Người thực hiện</th>
                   <th>Hành động</th>
                   <th>Đối tượng</th>
                   <th>Kết quả</th>
@@ -248,7 +242,7 @@ export function CisoDashboard({
                 ))}
               </tbody>
             </table>
-            {!visibleAudits.length && <div className="empty-state"><Search size={22} /><strong>Không tìm thấy nhật ký</strong><p>Thử mã đối tượng, actor hoặc tên hành động khác.</p></div>}
+            {!visibleAudits.length && <div className="empty-state"><Search size={22} /><strong>Không tìm thấy nhật ký</strong><p>Thử mã đối tượng, người thực hiện hoặc tên hành động khác.</p></div>}
           </div>
         </div>
       </section>

@@ -67,7 +67,7 @@ export function AssetDrawer({
         <div className="drawer-body">
           <div className="drawer-status">
             <StatusPill {...assetStatus[asset.status]} />
-            <span>{asset.ownerName ? `${asset.ownerName} · ${asset.departmentName ?? 'Chưa có phòng ban'}` : 'Metadata từ hệ thống'}</span>
+            <span>{asset.ownerName ? `${asset.ownerName} · ${asset.departmentName ?? 'Nội bộ'}` : 'Tài sản nội bộ'}</span>
           </div>
           <dl className="detail-grid">
             <div><dt>Loại tài sản</dt><dd>{asset.type === 'KEY' ? 'Khóa mã hóa' : 'Chứng thư số'}</dd></div>
@@ -82,9 +82,9 @@ export function AssetDrawer({
             <h3>Vòng đời tài sản</h3>
             <ol>
               <li className="done"><span /><div><strong>Được cấp phát</strong><small>{asset.validFrom ?? 'Chưa ghi nhận ngày hiệu lực'} · {asset.provider}</small></div></li>
-              <li className="done"><span /><div><strong>Chính sách đang áp dụng</strong><small>{asset.policyCode ?? 'Chưa có mã chính sách'}{asset.version ? ` · metadata v${asset.version}` : ''}</small></div></li>
+              <li className="done"><span /><div><strong>Chính sách đang áp dụng</strong><small>{asset.policyCode ?? 'Mặc định'}</small></div></li>
               {asset.status === 'REVOKED' ? (
-                <li className="done"><span /><div><strong>Đã thu hồi</strong><small>Thời điểm và người thực hiện được lưu trong Audit Log.</small></div></li>
+                <li className="done"><span /><div><strong>Đã thu hồi</strong><small>Tài sản đã ngừng hiệu lực trên hệ thống.</small></div></li>
               ) : (
                 <li><span /><div><strong>Hết hạn dự kiến</strong><small>{asset.expiresAt}</small></div></li>
               )}

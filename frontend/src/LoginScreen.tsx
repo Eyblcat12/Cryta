@@ -107,7 +107,7 @@ export function LoginScreen({ onLogin, notice }: { onLogin: (user: AuthUser) => 
 
         <p className="login-security">
           <LockKeyhole size={14} aria-hidden="true" />
-          <span>Phiên đăng nhập bảo vệ bằng HttpOnly cookie</span>
+          <span>Hệ thống quản lý khóa mã hóa &amp; chứng thư số</span>
         </p>
       </section>
     </main>

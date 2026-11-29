@@ -103,7 +103,7 @@ export function PolicyModal({
               onClick={() => setMode('NEW_VERSION')}
               disabled={!existingPolicies.length}
             >
-              Nâng cấp phiên bản (v+1)
+              Nâng cấp phiên bản
             </button>
           </div>
 
