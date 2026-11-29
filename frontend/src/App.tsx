@@ -100,7 +100,7 @@ function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState('');
   const [createUserModal, setCreateUserModal] = useState(false);
-  const [policyModalOpen, setPolicyModalOpen] = useState(false);
+  const [policyModalState, setPolicyModalState] = useState<{ mode: 'NEW_POLICY' | 'NEW_VERSION'; policyId?: string } | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const globalSearchRef = useRef<HTMLInputElement>(null);
 
@@ -642,7 +642,9 @@ function App() {
               audits={auditLogs}
               searchQuery={globalQuery}
               onSelectAsset={(asset) => setSelectedAsset(asset)}
-              onOpenPolicyModal={() => setPolicyModalOpen(true)}
+              onOpenPolicyModal={(policyId) =>
+                setPolicyModalState(policyId ? { mode: 'NEW_VERSION', policyId } : { mode: 'NEW_POLICY' })
+              }
             />
           ) : (
             <AdminDashboard
@@ -755,10 +757,12 @@ function App() {
         />
       )}
 
-      {policyModalOpen && (
+      {policyModalState && (
         <PolicyModal
           existingPolicies={policies}
-          onClose={() => setPolicyModalOpen(false)}
+          initialMode={policyModalState.mode}
+          initialPolicyId={policyModalState.policyId}
+          onClose={() => setPolicyModalState(null)}
           onSuccess={async () => {
             await loadData();
             setToast('Cập nhật chính sách thành công.');

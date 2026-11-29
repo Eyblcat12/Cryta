@@ -1,32 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Plus, RotateCw, ShieldAlert, ShieldCheck, X, XCircle } from 'lucide-react';
 import { ApiError } from '../api';
+import { getLatestPolicies, isPolicyCompatible, summarizePolicy, type PolicyOption } from '../policyHelpers';
 import { KEY_USAGE_OPTIONS, type Asset, type KeyUsage } from '../types';
 import { useDialogBehavior } from './useDialogBehavior';
 
 export type RequestType = 'CREATE' | 'RENEW' | 'REVOKE';
-export type PolicyOption = { id: string; policyId?: string; code: string; name: string; version: number; configuration: Record<string, unknown> };
-
-function getLatestPolicies(policies: PolicyOption[]): PolicyOption[] {
-  const latestByCode = new Map<string, PolicyOption>();
-  for (const item of policies) {
-    const prev = latestByCode.get(item.code);
-    if (!prev || item.version > prev.version) latestByCode.set(item.code, item);
-  }
-  return Array.from(latestByCode.values());
-}
-
-function summarizePolicy(policy?: PolicyOption): string {
-  if (!policy) return '';
-  const cfg = policy.configuration ?? {};
-  const parts: string[] = [];
-  if (cfg.algorithm) parts.push(`Thuật toán ${String(cfg.algorithm)}`);
-  if (cfg.minimum_key_size) parts.push(`Tối thiểu ${Number(cfg.minimum_key_size)} bit`);
-  if (cfg.curve) parts.push(`Curve ${String(cfg.curve)}`);
-  if (cfg.certificate_profile) parts.push(`Chuẩn ${String(cfg.certificate_profile)}`);
-  if (cfg.maximum_validity_days) parts.push(`Hạn tối đa ${Number(cfg.maximum_validity_days)} ngày`);
-  return parts.join(' · ');
-}
+export type { PolicyOption };
 
 export function RequestModal({
   assets,
@@ -51,6 +31,7 @@ export function RequestModal({
   const [policyVersionId, setPolicyVersionId] = useState(policies[0]?.id ?? '');
   const [assetType, setAssetType] = useState<'KEY' | 'CERTIFICATE'>('KEY');
   const [usage, setUsage] = useState<KeyUsage>('SSH_LOGIN');
+  const [validityDays, setValidityDays] = useState(365);
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -62,12 +43,7 @@ export function RequestModal({
   useDialogBehavior(dialogRef, closeRef, onClose);
   const latestPolicies = getLatestPolicies(policies);
   const compatibleUsages = KEY_USAGE_OPTIONS.filter((item) => item.assetTypes.includes(assetType));
-  const compatiblePolicies = latestPolicies.filter((policy) => {
-    const isTlsProfile = Boolean(policy.configuration?.certificate_profile);
-    if (assetType === 'KEY') return !isTlsProfile;
-    if (usage === 'TLS_SERVER') return isTlsProfile || !latestPolicies.some((p) => Boolean(p.configuration?.certificate_profile));
-    return !isTlsProfile;
-  });
+  const compatiblePolicies = latestPolicies.filter((policy) => isPolicyCompatible(policy, assetType, usage));
 
   useEffect(() => {
     if (type === 'CREATE' && !compatibleUsages.some((item) => item.value === usage)) {
@@ -82,6 +58,13 @@ export function RequestModal({
   }, [assetType, usage, type, policies]);
 
   const activePolicy = compatiblePolicies.find((item) => item.id === policyVersionId) ?? compatiblePolicies[0];
+  const maxPolicyDays = Number(activePolicy?.configuration?.maximum_validity_days ?? 365);
+
+  useEffect(() => {
+    if (type === 'CREATE' && activePolicy) {
+      setValidityDays(Number(activePolicy.configuration?.maximum_validity_days ?? 365));
+    }
+  }, [activePolicy?.id, type]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -91,7 +74,7 @@ export function RequestModal({
       setConfirmRevoke(true);
       return;
     }
-    const effectivePolicyVersionId = type === 'CREATE' ? policyVersionId : selected?.policyVersionId;
+    const effectivePolicyVersionId = type === 'CREATE' ? (activePolicy?.id ?? policyVersionId) : selected?.policyVersionId;
     if (!effectivePolicyVersionId) {
       setSubmitError('Không xác định được chính sách hiệu lực cho tài sản.');
       return;
@@ -105,7 +88,7 @@ export function RequestModal({
         policyVersionId: effectivePolicyVersionId,
         reason,
         emergency: type === 'REVOKE',
-        parameters: type === 'CREATE' ? { assetType, usage } : {},
+        parameters: type === 'CREATE' ? { assetType, usage, validityDays: Number(validityDays) || maxPolicyDays } : {},
       });
     } catch (error) {
       setSubmitError(error instanceof ApiError ? error.message : 'Không thể gửi yêu cầu. Hãy thử lại.');
@@ -198,25 +181,65 @@ export function RequestModal({
                     </label>
                   </div>
                   {compatiblePolicies.length > 1 ? (
-                    <label className="form-field">
-                      <span>Tiêu chuẩn áp dụng (do CISO ban hành)</span>
-                      <select value={policyVersionId} onChange={(e) => setPolicyVersionId(e.target.value)}>
-                        {compatiblePolicies.map((policy) => (
-                          <option value={policy.id} key={policy.id}>{policy.name} (v{policy.version})</option>
-                        ))}
-                      </select>
-                      {activePolicy && <small>{summarizePolicy(activePolicy)}</small>}
-                    </label>
-                  ) : (
-                    activePolicy && (
-                      <div className="policy-preview" style={{ marginBottom: '12px' }}>
+                    <div className="form-row">
+                      <label className="form-field">
+                        <span>Tiêu chuẩn phù hợp <em>*</em></span>
+                        <select value={activePolicy?.id ?? ''} onChange={(e) => setPolicyVersionId(e.target.value)}>
+                          {compatiblePolicies.map((policy) => (
+                            <option value={policy.id} key={policy.id}>{policy.name} (v{policy.version})</option>
+                          ))}
+                        </select>
+                        {activePolicy && <small>{summarizePolicy(activePolicy)}</small>}
+                      </label>
+                      <label className="form-field">
+                        <span>Thời hạn sử dụng (ngày) <em>*</em></span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={3650}
+                          value={validityDays}
+                          onChange={(e) => setValidityDays(Number(e.target.value))}
+                        />
+                        <small style={validityDays > maxPolicyDays ? { color: 'var(--amber)' } : undefined}>
+                          {validityDays > maxPolicyDays
+                            ? `Vượt quá giới hạn ${maxPolicyDays} ngày của chuẩn ${activePolicy?.code}.`
+                            : `Tối đa ${maxPolicyDays} ngày theo chuẩn đã chọn.`}
+                        </small>
+                      </label>
+                    </div>
+                  ) : activePolicy ? (
+                    <>
+                      <div className="policy-preview" style={{ marginBottom: '14px' }}>
                         <ShieldCheck size={19} />
                         <div>
                           <strong>Tự động áp dụng: {activePolicy.name} (v{activePolicy.version})</strong>
                           <p>{summarizePolicy(activePolicy)}</p>
                         </div>
                       </div>
-                    )
+                      <label className="form-field">
+                        <span>Thời hạn sử dụng (ngày) <em>*</em></span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={3650}
+                          value={validityDays}
+                          onChange={(e) => setValidityDays(Number(e.target.value))}
+                        />
+                        <small style={validityDays > maxPolicyDays ? { color: 'var(--amber)' } : undefined}>
+                          {validityDays > maxPolicyDays
+                            ? `Vượt quá giới hạn ${maxPolicyDays} ngày của chuẩn ${activePolicy.code}.`
+                            : `Tối đa ${maxPolicyDays} ngày theo chuẩn đang áp dụng.`}
+                        </small>
+                      </label>
+                    </>
+                  ) : (
+                    <div className="inline-alert inline-alert-danger" style={{ marginBottom: '14px' }}>
+                      <ShieldAlert size={19} />
+                      <div>
+                        <strong>Chưa có chính sách tương thích</strong>
+                        <p>Chưa có bộ chuẩn nào hỗ trợ mục đích sử dụng này. Vui lòng liên hệ CISO để ban hành chính sách phù hợp.</p>
+                      </div>
+                    </div>
                   )}
                 </>
               )}

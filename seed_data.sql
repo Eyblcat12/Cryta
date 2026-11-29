@@ -66,16 +66,16 @@ INSERT INTO approver_scopes (user_id, department_id, assigned_by) VALUES
 -- 3. Policy version ----------------------------------------------------------
 INSERT INTO policy_versions (id, policy_id, version, configuration, changed_by, effective_from) VALUES
   ('05555555-1111-1111-1111-111111111111', '03333333-1111-1111-1111-111111111111', 1,
-   '{"algorithm":"RSA","minimum_key_size":1024,"maximum_validity_days":365,"warning_days":[30,7,1]}',
+   '{"algorithm":"RSA","minimum_key_size":1024,"maximum_validity_days":365,"warning_days":[30,7,1],"allowed_asset_types":["KEY","CERTIFICATE"],"allowed_usages":["SSH_LOGIN","SIGNING","ENCRYPTION","DEVICE_AUTH"]}',
    '04444444-1111-1111-1111-111111111111', NOW() - INTERVAL '2 years'),
   ('05555555-1111-1111-1111-111111111112', '03333333-1111-1111-1111-111111111111', 2,
-   '{"algorithm":"RSA","minimum_key_size":2048,"maximum_validity_days":365,"warning_days":[30,7,1]}',
+   '{"algorithm":"RSA","minimum_key_size":2048,"maximum_validity_days":365,"warning_days":[30,7,1],"allowed_asset_types":["KEY","CERTIFICATE"],"allowed_usages":["SSH_LOGIN","SIGNING","ENCRYPTION","DEVICE_AUTH"]}',
    '04444444-6666-6666-6666-666666666666', NOW() - INTERVAL '1 year'),
   ('05555555-2222-2222-2222-222222222222', '03333333-2222-2222-2222-222222222222', 1,
-   '{"certificate_profile":"TLS_SERVER","maximum_validity_days":365,"warning_days":[30,7,1]}',
+   '{"certificate_profile":"TLS_SERVER","maximum_validity_days":365,"warning_days":[30,7,1],"allowed_asset_types":["CERTIFICATE"],"allowed_usages":["TLS_SERVER"]}',
    '04444444-6666-6666-6666-666666666666', NOW() - INTERVAL '1 year'),
   ('05555555-3333-3333-3333-333333333333', '03333333-3333-3333-3333-333333333333', 1,
-   '{"algorithm":"ECDSA","curve":"P-256","maximum_validity_days":365,"warning_days":[30,7,1]}',
+   '{"algorithm":"ECDSA","curve":"P-256","maximum_validity_days":365,"warning_days":[30,7,1],"allowed_asset_types":["KEY","CERTIFICATE"],"allowed_usages":["SSH_LOGIN","SIGNING","DEVICE_AUTH"]}',
    '04444444-6666-6666-6666-666666666666', NOW() - INTERVAL '6 months');
 
 -- 4. Asset: đủ trạng thái để demo -------------------------------------------

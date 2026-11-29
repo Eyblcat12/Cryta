@@ -943,6 +943,13 @@ tbody tr:hover { background: var(--surface-hover); }
   .app-footer { gap: 6px; flex-direction: column; }
 }
 
+.policy-usage-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.policy-usage-chip { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 13px; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.policy-usage-chip:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+.policy-usage-chip.selected { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 6%, var(--surface)); }
+.policy-usage-chip input[type="checkbox"] { width: 16px; height: 16px; margin: 0; padding: 0; flex: 0 0 auto; accent-color: var(--brand); }
+@media (max-width: 640px) { .policy-usage-grid { grid-template-columns: 1fr; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

@@ -59,6 +59,30 @@ describe('request parameter policy',()=>{
   it('rejects a weak key size',()=>{expect(()=>assertParametersMatchPolicy({assetType:'KEY',keySize:1024},{minimum_key_size:2048})).toThrowError(/thấp hơn/)});
   it('rejects excessive validity',()=>{expect(()=>assertParametersMatchPolicy({assetType:'KEY',validityDays:730},{maximum_validity_days:365})).toThrowError(/vượt quá/)});
   it('rejects using a certificate-only policy for a key',()=>{expect(()=>assertParametersMatchPolicy({assetType:'KEY'},{certificate_profile:'TLS_SERVER'})).toThrowError(/chứng thư số/)});
-  it('accepts supported key usage values',()=>{expect(()=>assertParametersMatchPolicy({assetType:'KEY',usage:'SSH_LOGIN'},{})).not.toThrow();expect(()=>assertParametersMatchPolicy({assetType:'CERTIFICATE',usage:'TLS_SERVER'},{certificate_profile:'TLS_SERVER'})).not.toThrow()});
-  it('rejects unsupported or mismatched key usage values',()=>{expect(()=>assertParametersMatchPolicy({assetType:'KEY',usage:'UNKNOWN_USE'},{})).toThrowError(/Mục đích sử dụng/);expect(()=>assertParametersMatchPolicy({assetType:'KEY',usage:'TLS_SERVER'},{})).toThrowError(/Chứng thư số/);expect(()=>assertParametersMatchPolicy({assetType:'CERTIFICATE',usage:'SSH_LOGIN'},{})).toThrowError(/Khóa mã hóa/)});
+  it('accepts supported key usage values', () => {
+    expect(() => assertParametersMatchPolicy({ assetType: 'KEY', usage: 'SSH_LOGIN' }, {})).not.toThrow();
+    expect(() =>
+      assertParametersMatchPolicy(
+        { assetType: 'CERTIFICATE', usage: 'TLS_SERVER' },
+        { certificate_profile: 'TLS_SERVER', allowed_asset_types: ['CERTIFICATE'], allowed_usages: ['TLS_SERVER'] },
+      ),
+    ).not.toThrow();
+  });
+  it('rejects unsupported or mismatched key usage values', () => {
+    expect(() => assertParametersMatchPolicy({ assetType: 'KEY', usage: 'UNKNOWN_USE' }, {})).toThrowError(/Mục đích sử dụng/);
+    expect(() => assertParametersMatchPolicy({ assetType: 'KEY', usage: 'TLS_SERVER' }, {})).toThrowError(/Chứng thư số/);
+    expect(() => assertParametersMatchPolicy({ assetType: 'CERTIFICATE', usage: 'SSH_LOGIN' }, {})).toThrowError(/Khóa mã hóa/);
+    expect(() =>
+      assertParametersMatchPolicy(
+        { assetType: 'KEY', usage: 'ENCRYPTION' },
+        { algorithm: 'ECDSA', allowed_asset_types: ['KEY'], allowed_usages: ['SSH_LOGIN', 'SIGNING', 'DEVICE_AUTH'] },
+      ),
+    ).toThrowError(/không áp dụng cho mục đích sử dụng/);
+    expect(() =>
+      assertParametersMatchPolicy(
+        { assetType: 'CERTIFICATE', usage: 'SIGNING' },
+        { allowed_asset_types: ['KEY'], allowed_usages: ['SIGNING'] },
+      ),
+    ).toThrowError(/không áp dụng cho loại tài sản/);
+  });
 });

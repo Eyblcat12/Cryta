@@ -12,7 +12,7 @@ import {
 import type { Asset } from '../types';
 import { assetStatus } from './AssetDrawer';
 import { OverviewInsights } from './OverviewInsights';
-import type { PolicyOption } from './RequestModal';
+import { formatPolicyUsages, getLatestPolicies, summarizePolicySpec, type PolicyOption } from '../policyHelpers';
 import { SortHeader, nextSortState, sortAssets, type AssetSortKey, type AssetSortState } from './SortableHeader';
 import { StatusPill } from './StatusPill';
 
@@ -35,7 +35,7 @@ export function CisoDashboard({
   audits: any[];
   searchQuery: string;
   onSelectAsset: (asset: Asset) => void;
-  onOpenPolicyModal?: () => void;
+  onOpenPolicyModal?: (policyId?: string) => void;
 }) {
   const [assetFilter, setAssetFilter] = useState<'ALL' | 'WATCHED' | 'REVOKED'>('ALL');
   const [assetSort, setAssetSort] = useState<AssetSortState>({ key: 'expiresAt', dir: 'asc' });
@@ -46,13 +46,7 @@ export function CisoDashboard({
   const watched = assets.filter((asset) => asset.status === 'EXPIRING_SOON' || asset.status === 'EXPIRED');
   const revokedCount = assets.filter((asset) => asset.status === 'REVOKED').length;
 
-  const uniquePolicies = Array.from(
-    policies.reduce((acc, item) => {
-      const prev = acc.get(item.code);
-      if (!prev || item.version > prev.version) acc.set(item.code, item);
-      return acc;
-    }, new Map<string, PolicyOption>()).values()
-  );
+  const uniquePolicies = getLatestPolicies(policies);
 
   const visibleAssets = sortAssets(
     assets.filter((asset) => {
@@ -118,39 +112,73 @@ export function CisoDashboard({
         </article>
       </section>
 
-      <div className="admin-overview-grid">
-        <section id="policy" className="content-section compact-section">
-          <div className="section-heading">
-            <div><h2>Chính sách mật mã</h2><p>Quy chuẩn thuật toán và thời hạn toàn công ty.</p></div>
-            {onOpenPolicyModal && (
-              <button className="primary-button" style={{ padding: '0.35rem 0.75rem', fontSize: '0.85rem' }} onClick={onOpenPolicyModal}>
-                <Settings size={14} /> Quản lý chính sách
-              </button>
-            )}
+      <section id="policy" className="content-section" aria-labelledby="ciso-policy-title">
+        <div className="section-heading">
+          <div>
+            <h2 id="ciso-policy-title">Chính sách mật mã ({uniquePolicies.length} bộ chuẩn)</h2>
+            <p>Quy chuẩn thuật toán, mục đích được phép áp dụng và thời hạn tối đa toàn công ty.</p>
           </div>
-          <div className="policy-summary">
-            <div><span>Chính sách đang bật</span><strong>{uniquePolicies.length} bộ chuẩn</strong></div>
-            <div><span>Danh mục chuẩn</span><strong>{uniquePolicies.map((item) => item.code).join(', ') || 'Chưa có'}</strong></div>
-            <div><span>Phiên bản mới nhất</span><strong>v{Math.max(0, ...uniquePolicies.map((item) => item.version))}</strong></div>
+          {onOpenPolicyModal && (
+            <button className="primary-button" onClick={() => onOpenPolicyModal()}>
+              <Settings size={16} /> Ban hành / Nâng cấp
+            </button>
+          )}
+        </div>
+        <div className="table-shell">
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã &amp; Tên chuẩn</th>
+                  <th>Thông số chuẩn</th>
+                  <th>Mục đích áp dụng</th>
+                  <th>Hạn tối đa</th>
+                  <th>Phiên bản</th>
+                  <th><span className="sr-only">Thao tác</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {uniquePolicies.map((policy) => (
+                  <tr key={policy.id}>
+                    <td style={{ whiteSpace: 'normal', maxWidth: '240px' }}>
+                      <strong>{policy.name}</strong>
+                      <small className="cell-subtitle">{policy.code}</small>
+                    </td>
+                    <td style={{ whiteSpace: 'normal' }}>{summarizePolicySpec(policy)}</td>
+                    <td style={{ whiteSpace: 'normal', maxWidth: '260px' }}>{formatPolicyUsages(policy)}</td>
+                    <td>{Number(policy.configuration?.maximum_validity_days ?? 365)} ngày</td>
+                    <td><StatusPill label={`v${policy.version}`} tone="success" /></td>
+                    <td>
+                      {onOpenPolicyModal && (
+                        <button className="text-button" onClick={() => onOpenPolicyModal(policy.policyId ?? policy.id)}>
+                          Nâng cấp
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!uniquePolicies.length && <div className="empty-state"><Settings size={22} /><strong>Chưa có chính sách hiệu lực</strong></div>}
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section className="content-section compact-section">
-          <div className="section-heading"><div><h2>Cảnh báo &amp; Hệ thống</h2><p>Theo dõi tình trạng vận hành bảo mật.</p></div></div>
-          <div className="admin-alert-list">
-            <button onClick={() => { setAssetFilter('WATCHED'); scrollToElement('ciso-assets'); }}>
-              <span className="alert-number alert-warning">{watched.length}</span>
-              <span><strong>Tài sản cần chú ý</strong><small>Sắp hết hạn hoặc đã quá hạn sử dụng</small></span>
-              <ChevronRight size={18} />
-            </button>
-            <button onClick={() => { setAssetFilter('REVOKED'); scrollToElement('ciso-assets'); }}>
-              <span className="alert-number alert-info">{revokedCount}</span>
-              <span><strong>Tài sản đã thu hồi</strong><small>Đã vô hiệu hóa trên hệ thống</small></span>
-              <ChevronRight size={18} />
-            </button>
-          </div>
-        </section>
-      </div>
+      <section className="content-section compact-section">
+        <div className="section-heading"><div><h2>Cảnh báo &amp; Hệ thống</h2><p>Theo dõi nhanh tài sản sắp hết hạn hoặc đã thu hồi.</p></div></div>
+        <div className="admin-alert-list">
+          <button onClick={() => { setAssetFilter('WATCHED'); scrollToElement('ciso-assets'); }}>
+            <span className="alert-number alert-warning">{watched.length}</span>
+            <span><strong>Tài sản cần chú ý</strong><small>Sắp hết hạn hoặc đã quá hạn sử dụng</small></span>
+            <ChevronRight size={18} />
+          </button>
+          <button onClick={() => { setAssetFilter('REVOKED'); scrollToElement('ciso-assets'); }}>
+            <span className="alert-number alert-info">{revokedCount}</span>
+            <span><strong>Tài sản đã thu hồi</strong><small>Đã vô hiệu hóa trên hệ thống</small></span>
+            <ChevronRight size={18} />
+          </button>
+        </div>
+      </section>
 
       <section id="ciso-assets" className="content-section" aria-labelledby="ciso-assets-title">
         <div className="section-heading">
