@@ -40,12 +40,19 @@ export function RequestModal({
 
   useDialogBehavior(dialogRef, closeRef, onClose);
   const compatiblePolicies = policies.filter((policy) => assetType === 'CERTIFICATE' || !policy.configuration?.certificate_profile);
+  const compatibleUsages = KEY_USAGE_OPTIONS.filter((item) => item.assetTypes.includes(assetType));
 
   useEffect(() => {
     if (type === 'CREATE' && !compatiblePolicies.some((item) => item.id === policyVersionId)) {
       setPolicyVersionId(compatiblePolicies[0]?.id ?? '');
     }
   }, [assetType, type, policies]);
+
+  useEffect(() => {
+    if (type === 'CREATE' && !compatibleUsages.some((item) => item.value === usage)) {
+      setUsage(assetType === 'CERTIFICATE' ? 'TLS_SERVER' : 'SSH_LOGIN');
+    }
+  }, [assetType, type]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -164,7 +171,7 @@ export function RequestModal({
                   <label className="form-field">
                     <span>Mục đích sử dụng kỹ thuật (Usage) <em>*</em></span>
                     <select value={usage} onChange={(e) => setUsage(e.target.value as KeyUsage)}>
-                      {KEY_USAGE_OPTIONS.map((item) => (
+                      {compatibleUsages.map((item) => (
                         <option value={item.value} key={item.value}>{item.label}</option>
                       ))}
                     </select>

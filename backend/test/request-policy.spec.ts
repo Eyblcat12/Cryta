@@ -60,5 +60,5 @@ describe('request parameter policy',()=>{
   it('rejects excessive validity',()=>{expect(()=>assertParametersMatchPolicy({assetType:'KEY',validityDays:730},{maximum_validity_days:365})).toThrowError(/vượt quá/)});
   it('rejects using a certificate-only policy for a key',()=>{expect(()=>assertParametersMatchPolicy({assetType:'KEY'},{certificate_profile:'TLS_SERVER'})).toThrowError(/chứng thư số/)});
   it('accepts supported key usage values',()=>{expect(()=>assertParametersMatchPolicy({assetType:'KEY',usage:'SSH_LOGIN'},{})).not.toThrow();expect(()=>assertParametersMatchPolicy({assetType:'CERTIFICATE',usage:'TLS_SERVER'},{certificate_profile:'TLS_SERVER'})).not.toThrow()});
-  it('rejects unsupported key usage values',()=>{expect(()=>assertParametersMatchPolicy({assetType:'KEY',usage:'UNKNOWN_USE'},{})).toThrowError(/Mục đích sử dụng/)});
+  it('rejects unsupported or mismatched key usage values',()=>{expect(()=>assertParametersMatchPolicy({assetType:'KEY',usage:'UNKNOWN_USE'},{})).toThrowError(/Mục đích sử dụng/);expect(()=>assertParametersMatchPolicy({assetType:'KEY',usage:'TLS_SERVER'},{})).toThrowError(/Chứng thư số/);expect(()=>assertParametersMatchPolicy({assetType:'CERTIFICATE',usage:'SSH_LOGIN'},{})).toThrowError(/Khóa mã hóa/)});
 });

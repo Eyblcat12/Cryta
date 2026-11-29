@@ -4,12 +4,12 @@ export type AssetFilter = 'ALL' | 'ACTIVE' | 'EXPIRING_SOON' | 'ENDED';
 
 export type KeyUsage = 'SSH_LOGIN' | 'SIGNING' | 'ENCRYPTION' | 'DEVICE_AUTH' | 'TLS_SERVER';
 
-export const KEY_USAGE_OPTIONS: Array<{ value: KeyUsage; label: string }> = [
-  { value: 'SSH_LOGIN', label: 'Đăng nhập máy chủ (SSH_LOGIN)' },
-  { value: 'SIGNING', label: 'Ký API & Dữ liệu / Hóa đơn (SIGNING)' },
-  { value: 'ENCRYPTION', label: 'Mã hóa dữ liệu / CSDL (ENCRYPTION)' },
-  { value: 'DEVICE_AUTH', label: 'Xác thực thiết bị / VPN (DEVICE_AUTH)' },
-  { value: 'TLS_SERVER', label: 'Bảo mật Web HTTPS (TLS_SERVER)' },
+export const KEY_USAGE_OPTIONS: Array<{ value: KeyUsage; label: string; assetTypes: Array<'KEY' | 'CERTIFICATE'> }> = [
+  { value: 'SSH_LOGIN', label: 'Đăng nhập máy chủ (SSH_LOGIN)', assetTypes: ['KEY'] },
+  { value: 'SIGNING', label: 'Ký API & Dữ liệu / Hóa đơn (SIGNING)', assetTypes: ['KEY', 'CERTIFICATE'] },
+  { value: 'ENCRYPTION', label: 'Mã hóa dữ liệu / CSDL (ENCRYPTION)', assetTypes: ['KEY'] },
+  { value: 'DEVICE_AUTH', label: 'Xác thực thiết bị / VPN (DEVICE_AUTH)', assetTypes: ['KEY', 'CERTIFICATE'] },
+  { value: 'TLS_SERVER', label: 'Bảo mật Web HTTPS (TLS_SERVER)', assetTypes: ['CERTIFICATE'] },
 ];
 
 export function formatKeyUsage(usage?: string): string {
