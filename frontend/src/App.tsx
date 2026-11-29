@@ -109,6 +109,7 @@ function App() {
   const [authNotice, setAuthNotice] = useState('');
   const [createUserModal, setCreateUserModal] = useState(false);
   const [policyModalState, setPolicyModalState] = useState<{ mode: 'NEW_POLICY' | 'NEW_VERSION'; policyId?: string } | null>(null);
+  const [cisoView, setCisoView] = useState<'OVERVIEW' | 'ASSETS'>('OVERVIEW');
   const [helpOpen, setHelpOpen] = useState(false);
   const globalSearchRef = useRef<HTMLInputElement>(null);
 
@@ -209,8 +210,18 @@ function App() {
     setRequestModal({ type, assetId });
   };
 
+  const openCisoSection = (view: 'OVERVIEW' | 'ASSETS', targetId?: string) => {
+    setCisoView(view);
+    setMobileNav(false);
+    window.requestAnimationFrame(() => {
+      if (targetId) document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  };
+
   const changeRole = (nextRole: UserRole) => {
     setRole(nextRole);
+    setCisoView('OVERVIEW');
     setRoleMenu(false);
     setMobileNav(false);
     window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
@@ -228,8 +239,12 @@ function App() {
       scrollTo('approval-queue');
       setToast(`Đã lọc hàng chờ theo “${value}”.`);
     } else if (role === 'CISO') {
-      scrollTo('audit-log');
-      setToast(`Đã lọc tài sản và Audit Log theo “${value}”.`);
+      if (cisoView === 'ASSETS') {
+        setToast(`Đã lọc tài sản toàn hệ thống theo “${value}”.`);
+      } else {
+        openCisoSection('ASSETS');
+        setToast(`Đang tìm tài sản theo “${value}”.`);
+      }
     } else {
       scrollTo('users');
       setToast(`Đã lọc danh sách người dùng theo “${value}”.`);
@@ -280,7 +295,10 @@ function App() {
         <nav className="nav-groups">
           <div className="nav-group">
             <p className="nav-label">Không gian làm việc</p>
-            <button className="nav-item nav-item-active" onClick={() => scrollTo('overview')}>
+            <button
+              className={role === 'CISO' && cisoView !== 'OVERVIEW' ? 'nav-item' : 'nav-item nav-item-active'}
+              onClick={() => (role === 'CISO' ? openCisoSection('OVERVIEW') : scrollTo('overview'))}
+            >
               <LayoutDashboard size={19} /> Tổng quan
             </button>
             {role === 'USER' && (
@@ -308,13 +326,16 @@ function App() {
             )}
             {role === 'CISO' && (
               <>
-                <button className="nav-item" onClick={() => scrollTo('ciso-assets')}>
+                <button
+                  className={cisoView === 'ASSETS' ? 'nav-item nav-item-active' : 'nav-item'}
+                  onClick={() => openCisoSection('ASSETS')}
+                >
                   <Database size={19} /> Tài sản toàn hệ thống <span className="nav-count">{assets.length}</span>
                 </button>
-                <button className="nav-item" onClick={() => scrollTo('policy')}>
+                <button className="nav-item" onClick={() => openCisoSection('OVERVIEW', 'policy')}>
                   <Settings size={19} /> Chính sách
                 </button>
-                <button className="nav-item" onClick={() => scrollTo('audit-log')}>
+                <button className="nav-item" onClick={() => openCisoSection('OVERVIEW', 'audit-log')}>
                   <ClipboardList size={19} /> Audit Log
                 </button>
               </>
@@ -644,6 +665,8 @@ function App() {
             />
           ) : role === 'CISO' ? (
             <CisoDashboard
+              view={cisoView}
+              onChangeView={(nextView) => openCisoSection(nextView)}
               dashboard={dashboard}
               assets={assets}
               policies={policies}
