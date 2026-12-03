@@ -75,6 +75,7 @@ async function main() {
   function expectStatus(response, status, code) { assert.equal(response.status, status, `HTTP status ${response.status}; expected ${status}; code ${response.code ?? '-'}`); if (code) assert.equal(response.code, code); return response.data; }
   async function login(email, password = 'Password@123') { return expectStatus(await call('POST', '/auth/login', { email, password }), 200); }
   const admin = await login('admin@congty.com');
+  const ciso = await login('ciso@congty.com');
   const approver = await login('it.manager@congty.com');
   const dev = await login('dev.nguyen@congty.com');
   const finance = await login('kt.tran@congty.com');
@@ -504,10 +505,10 @@ async function main() {
           return animate.apply(this, args);
         };
       });
-      await page.goto(new URL('/users', origin).href);
-      await uiLogin(page, admin.user.email);
-      await page.waitForURL('**/users');
-      await page.getByRole('heading', { name: 'Người dùng và vai trò' }).waitFor();
+      await page.goto(new URL('/assets', origin).href);
+      await uiLogin(page, ciso.user.email);
+      await page.waitForURL('**/assets');
+      await page.getByRole('heading', { name: 'Tài sản mật mã' }).waitFor();
       await page.getByRole('link', { name: 'Audit Log', exact: true }).click();
       await page.waitForURL('**/audit');
       await page.waitForFunction(() => document.activeElement?.id === 'page-title');
@@ -554,20 +555,21 @@ async function main() {
       assert.equal(metrics.failed_jobs + metrics.email_reconciliation, listed.total);
       const ownerData = await dashboard('USER', dev.accessToken);
       const approverData = await dashboard('APPROVER', approver.accessToken);
-      const adminData = await dashboard('ADMIN', admin.accessToken);
+      const cisoData = await dashboard('CISO', ciso.accessToken);
+      const cisoSummary = expectStatus(await call('GET', '/dashboard/summary?role=CISO', undefined, ciso.accessToken), 200).metrics;
       const statusCounts = JSON.parse(sql(`SELECT json_object_agg(status,n) FROM (
         SELECT status,count(*) AS n FROM crypto_assets GROUP BY status) counts;`));
-      assert.deepEqual(Object.fromEntries(adminData.composition.map(({ label, value }) => [label, value])), statusCounts);
-      assert.equal(adminData.composition.length, Object.keys(statusCounts).length);
-      assert.equal(adminData.metrics.total_assets, Object.values(statusCounts).reduce((total, value) => total + value, 0));
-      assert.equal(adminData.metrics.expiring, statusCounts.EXPIRING_SOON ?? 0);
-      assert.equal(metrics.total_assets, adminData.metrics.total_assets);
-      assert.equal(metrics.expiring, adminData.metrics.expiring);
+      assert.deepEqual(Object.fromEntries(cisoData.composition.map(({ label, value }) => [label, value])), statusCounts);
+      assert.equal(cisoData.composition.length, Object.keys(statusCounts).length);
+      assert.equal(cisoData.metrics.total_assets, Object.values(statusCounts).reduce((total, value) => total + value, 0));
+      assert.equal(cisoData.metrics.expiring, statusCounts.EXPIRING_SOON ?? 0);
+      assert.equal(cisoSummary.total_assets, cisoData.metrics.total_assets);
+      assert.equal(cisoSummary.expiring, cisoData.metrics.expiring);
       assert.ok(!Object.hasOwn(metrics, 'composition'));
       for (const [session, label, total, unit] of [
         [dev, 'Yêu cầu tháng này', ownerData.trend.at(-1).value, 'yêu cầu'],
         [approver, 'Quyết định trong 7 ngày', approverData.trend.reduce((sum, item) => sum + item.value, 0), 'quyết định'],
-        [admin, 'Tài sản hiện tại', adminData.metrics.total_assets, 'tài sản'],
+        [ciso, 'Tài sản hiện tại', cisoData.metrics.total_assets, 'tài sản'],
       ]) {
         const { context, page, errors } = await newPage();
         try {
@@ -978,20 +980,20 @@ async function main() {
     expectStatus(await call('PATCH', `/users/${user.id}/status`, { status: 'ACTIVE' }, admin.accessToken), 200);
     const filters = { actor: admin.user.displayName, action: 'USER_STATUS_CHANGED', entity: user.id, outcome: 'SUCCESS' };
     const query = new URLSearchParams({ ...filters, page: '2', pageSize: '1' });
-    const second = expectStatus(await call('GET', `/audit-logs?${query}`, undefined, admin.accessToken), 200);
+    const second = expectStatus(await call('GET', `/audit-logs?${query}`, undefined, ciso.accessToken), 200);
     assert.equal(second.total, 2);
     assert.equal(second.items[0].correlationId, disabled.requestId);
     const id = second.items[0].id;
-    expectStatus(await call('GET', `/audit-logs/${id}`, undefined, approver.accessToken), 403, 'ADMIN_REQUIRED');
-    expectStatus(await call('GET', `/audit-logs/${id}`, undefined, dev.accessToken), 403, 'ADMIN_REQUIRED');
-    const event = expectStatus(await call('GET', `/audit-logs/${id}`, undefined, admin.accessToken), 200);
+    expectStatus(await call('GET', `/audit-logs/${id}`, undefined, approver.accessToken), 403, 'CISO_REQUIRED');
+    expectStatus(await call('GET', `/audit-logs/${id}`, undefined, dev.accessToken), 403, 'CISO_REQUIRED');
+    const event = expectStatus(await call('GET', `/audit-logs/${id}`, undefined, ciso.accessToken), 200);
     assert.deepEqual(event.changes, [{ field: 'status', before: 'ACTIVE', after: 'INACTIVE' }]);
     assert.deepEqual(event.related, { kind: 'USER', id: user.id });
     assert.ok(!Object.hasOwn(event, 'metadata'));
     const exact = { ...filters, correlationId: disabled.requestId, from: new Date(Date.now() - 86_400_000).toISOString(),
       to: new Date(Date.now() + 86_400_000).toISOString() };
-    const filtered = expectStatus(await call('GET', `/audit-logs?${new URLSearchParams(exact)}`, undefined, admin.accessToken), 200);
-    const preview = expectStatus(await call('POST', '/reports/preview', { dataset: 'AUDIT', filters: exact }, admin.accessToken), 200);
+    const filtered = expectStatus(await call('GET', `/audit-logs?${new URLSearchParams(exact)}`, undefined, ciso.accessToken), 200);
+    const preview = expectStatus(await call('POST', '/reports/preview', { dataset: 'AUDIT', filters: exact }, ciso.accessToken), 200);
     assert.equal(filtered.items[0].id, id);
     assert.equal(preview.total, 1);
     assert.equal(preview.total, filtered.total);
@@ -1001,7 +1003,7 @@ async function main() {
       try {
         if (width === 390) await page.addInitScript(() => localStorage.setItem('crypta-theme', 'dark'));
         await page.goto(new URL('/audit', origin).href);
-        await uiLogin(page, admin.user.email);
+        await uiLogin(page, ciso.user.email);
         if (width === 1440) {
           await page.getByRole('button', { name: 'Xuất báo cáo', exact: true }).click();
           const reportDialog = page.getByRole('dialog', { name: 'Xuất báo cáo' });
@@ -1046,7 +1048,7 @@ async function main() {
     const foreign = await createUser(['APPROVER'], [finance.user.departmentId]);
     const policyBody = { code:`X02_${stamp.slice(0,8)}`, name:'Chính sách thử duyệt hai cấp', algorithm:'RSA',
       minimumKeySize:2048, maximumValidityDays:365, warningDays:[30], approvalLevels:2 };
-    const approvalPolicy = expectStatus(await call('POST','/policies',policyBody,admin.accessToken),201);
+    const approvalPolicy = expectStatus(await call('POST','/policies',policyBody,ciso.accessToken),201);
     try {
       assert.equal(approvalPolicy.latest.configuration.approval_deadline_hours,48);
       const request = expectStatus(await call('POST','/requests',{
@@ -1158,7 +1160,7 @@ async function main() {
         workerAttempts:1, secondScopeNotified:true, secondRejected:true, cancelledAfterFirst:true, expiredDenied:true, deferredFocusPreserved:true };
     } finally {
       expectStatus(await call('PATCH', `/policies/${approvalPolicy.id}/deactivate`,
-        {expectedVersion:approvalPolicy.latest.version},admin.accessToken),200);
+        {expectedVersion:approvalPolicy.latest.version},ciso.accessToken),200);
     }
   });
   await test('M keyboard: deferred page focus preserves row and decision activation', async () => {
@@ -1714,8 +1716,8 @@ async function main() {
       await context.close();
     }
   });
-  await require('./testing/asset-lineage-ui.cjs')({test,call,expectStatus,createRequest,account,approver,admin,policy,newPage,uiLogin,origin,output});
-  await require('./testing/policy-lifecycle-ui.cjs')({test,call,expectStatus,admin,dev,newPage,uiLogin,origin,output,stamp,sql});
+  await require('./testing/asset-lineage-ui.cjs')({test,call,expectStatus,createRequest,account,approver,ciso,policy,newPage,uiLogin,origin,output});
+  await require('./testing/policy-lifecycle-ui.cjs')({test,call,expectStatus,admin,ciso,dev,newPage,uiLogin,origin,output,stamp,sql});
   await test('NAV-03 real Nginx: valid asset deep link and F5 restore its metadata and history', async () => {
     const assets = expectStatus(await call('GET', '/assets?pageSize=25', undefined, dev.accessToken), 200);
     const asset = assets.items.find(item => item.code === 'KEY-DEV-001'); assert.ok(asset);
@@ -1867,15 +1869,18 @@ async function main() {
     await page.goto(new URL('/missing-integration-page', origin).href); await page.getByRole('heading', { name: 'Không tìm thấy trang' }).waitFor();
     await page.getByRole('button', { name: 'Về tổng quan' }).click(); await page.waitForURL('**/dashboard'); assert.equal(errors.length, 0);
   });
-  await test('M browser: Admin Users/Policies Back/Forward is SPA; Approvals blocked', async () => {
+  await test('M browser: Admin Users/Email Back/Forward is SPA; Approvals blocked', async () => {
     const { page, errors } = await newPage();
     await page.goto(new URL('/users', origin).href); await uiLogin(page, 'admin@congty.com'); await page.waitForURL('**/users');
     await page.locator('table tbody tr').first().waitFor();
     const identity = randomUUID(); await page.evaluate(value => { window.__integrationDocument = value; }, identity);
-    await page.locator('.nav-groups a[href="/policies"]').click(); await page.waitForURL('**/policies');
-    await page.goBack(); await page.waitForURL('**/users'); await page.goForward(); await page.waitForURL('**/policies');
+    await page.locator('.nav-groups a[href="/operations/email"]').click(); await page.waitForURL('**/operations/email');
+    await page.goBack(); await page.waitForURL('**/users'); await page.goForward(); await page.waitForURL('**/operations/email');
     assert.equal(await page.evaluate(() => window.__integrationDocument), identity);
-    await page.goto(new URL('/approvals', origin).href); await page.getByRole('heading', { name: 'Bạn không có quyền mở trang này' }).waitFor(); assert.equal(errors.length, 0);
+    for (const route of ['/approvals', '/policies', '/audit']) {
+      await page.goto(new URL(route, origin).href);
+      await page.getByRole('heading', { name: 'Bạn không có quyền mở trang này' }).waitFor();
+    } assert.equal(errors.length, 0);
   });
   await test('M browser: mandatory password gate sends no business GET and returns to URL', async () => {
     const user = await createUser(['USER'], [], false);
@@ -1995,7 +2000,7 @@ async function main() {
         ('${deletedNotice}','${owner.user.id}','${deletedAsset}','ASSET_EXPIRING','IN_APP','${stamp}:t26:delete','SENT',NOW(),NOW()+INTERVAL '1 second'),
         (gen_random_uuid(),'${owner.user.id}','${asset}','ASSET_EXPIRING','EMAIL','${stamp}:t26:email','PENDING',NULL,NOW()),
         (gen_random_uuid(),'${watcher.user.id}','${asset}','ASSET_EXPIRING','IN_APP','${stamp}:t26:watch','SENT',NOW(),NOW()),
-        (gen_random_uuid(),'${admin.user.id}','${asset}','ASSET_EXPIRING','IN_APP','${stamp}:t26:admin','SENT',NOW(),NOW());
+        (gen_random_uuid(),'${ciso.user.id}','${asset}','ASSET_EXPIRING','IN_APP','${stamp}:t26:admin','SENT',NOW(),NOW());
       INSERT INTO notifications(recipient_id,asset_id,type,channel,deduplication_key,delivery_status,sent_at)
       SELECT '${owner.user.id}','${asset}','ASSET_EXPIRING','IN_APP','${stamp}:t26:page:'||n,'SENT',NOW() FROM generate_series(1,9) AS n;`);
 
@@ -2004,7 +2009,7 @@ async function main() {
     const scoped = (await list(watcher)).items;
     assert.equal(scoped.find(item => item.type === 'REQUEST_SUBMITTED')?.requestId, request.id);
     assert.equal(scoped.find(item => item.type === 'ASSET_EXPIRING')?.assetId, asset);
-    assert.equal((await list(admin, `?search=${assetCode}`)).items[0]?.assetId, asset);
+    assert.equal((await list(ciso, `?search=${assetCode}`)).items[0]?.assetId, asset);
     assert.equal((await list(watcher)).items.some(item => item.id === olderNotice), false);
     const forbiddenWrite = await call('PATCH', `/notifications/${olderNotice}/read`, undefined, watcher.accessToken);
     assert.equal(expectStatus(forbiddenWrite, 200).updated, 0);
@@ -2037,7 +2042,7 @@ async function main() {
       assert.ok(!mobile.calls.includes(`GET /requests/${request.id}`));
 
       await administration.page.goto(new URL('/notifications', origin).href);
-      await uiLogin(administration.page, admin.user.email);
+      await uiLogin(administration.page, ciso.user.email);
       const adminNotice = administration.page.getByRole('article').filter({ hasText: assetCode });
       await adminNotice.getByRole('button', { name: 'Xem chi tiết' }).press('Enter');
       await administration.page.waitForURL(new URL(`/assets/${asset}`, origin).href);
@@ -2135,7 +2140,7 @@ async function main() {
     assert.deepEqual(first.audit, [[past.id, 'ASSET_MARKED_EXPIRED'], [soon.id, 'ASSET_MARKED_EXPIRING_SOON']]);
     for (const [asset, type] of [[soon, 'ASSET_EXPIRING'], [past, 'ASSET_EXPIRED']]) {
       const rows = first.notices.filter(([assetId]) => assetId === asset.id);
-      for (const actor of [owner, approver, admin]) {
+      for (const actor of [owner, approver, ciso]) {
         assert.deepEqual(rows.filter(([, recipient]) => recipient === actor.user.id).map(([, , ...delivery]) => delivery),
           [['EMAIL', type, 'PENDING'], ['IN_APP', type, 'SENT']]);
       }
@@ -2149,7 +2154,7 @@ async function main() {
     assert.deepEqual(effects(), first);
 
     for (const [actor, password, allowed] of [[owner, changedPassword, true], [approver, undefined, true],
-      [admin, undefined, true], [outside, changedPassword, false]]) {
+      [ciso, undefined, true], [admin, undefined, false], [outside, changedPassword, false]]) {
       const { context, page, errors } = await newPage();
       try {
         await page.goto(new URL('/notifications', origin).href);

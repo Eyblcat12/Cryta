@@ -20,10 +20,10 @@ const users=Array.from({length:35},(_,i)=>({id:`person-${i+1}`,displayName:`Nhâ
 const auditItems=Array.from({length:35},(_,i)=>({id:`audit-${i+1}`,action:'AUTH_LOGIN',entityId:`entity-${i+1}`,occurredAt:'2026-09-30T01:00:00Z',actorName:`Người dùng ${i+1}`,outcome:'SUCCESS'}));
 const emailItems=Array.from({length:35},(_,i)=>({id:`email-${i+1}`,type:'REQUEST_APPROVED',status:'FAILED',attemptCount:1,createdAt:'2026-09-30T01:00:00Z',claimedAt:null,failedAt:'2026-09-30T01:01:00Z',recipientEmail:`recipient${i+1}@example.test`,recipientName:`Người nhận ${i+1}`}));
 function dashboardFixture(role,state){
-  const metrics={total:state.ownerTotal??320,total_assets:state.adminTotal??320,active:state.priorityAsset?273:274,expiring:state.priorityAsset?1:0,pending:25,emergency:13,approved:4,rejected:1,avg_wait_hours:'2.5',active_users:35,admin_users:1,approver_users:1,sod_conflicts:0,failed_jobs:0,email_reconciliation:0,departments:1};
+  const metrics={total:state.ownerTotal??320,total_assets:state.adminTotal??320,active:state.priorityAsset?273:274,expiring:state.priorityAsset?1:0,pending:25,emergency:13,approved:4,rejected:1,avg_wait_hours:'2.5',active_users:35,admin_users:1,ciso_users:1,approver_users:1,sod_conflicts:0,failed_jobs:0,email_reconciliation:0,departments:1};
   const priority=state.priorityAsset?{...assets[299],status:'EXPIRING_SOON',expiresAt:'2026-10-05T00:00:00Z'}:null;
   const trend=role==='APPROVER'?[{period:'2026-09-29',value:4},{period:'2026-09-30',value:6}]:[{period:'2026-08',value:4},{period:'2026-09',value:6}];
-  const composition=role==='ADMIN'?[{label:'ACTIVE',value:274},{label:'EXPIRED',value:46}]:role==='APPROVER'?[{label:'APPROVED',value:4},{label:'REJECTED',value:1},{label:'PENDING',value:25}]:[{label:'KEY',value:metrics.total}];
+  const composition=role==='CISO'?[{label:'ACTIVE',value:274},{label:'EXPIRED',value:46}]:role==='APPROVER'?[{label:'APPROVED',value:4},{label:'REJECTED',value:1},{label:'PENDING',value:25}]:[{label:'KEY',value:metrics.total}];
   return {role,metrics,trend,composition,services:{email:state.emailEnabled?'ENABLED':'DISABLED',cryptoProvider:'MOCK',expiryScan:'ACTIVE'},...(role==='USER'?{lifecycle:{live:274,within30:priority?1:0,within180:0,after180:priority?273:274,priority}}:{})};
 }
 function paged(items,params){const page=Number(params.get('page')||1),pageSize=Number(params.get('pageSize')||25);return {items:items.slice((page-1)*pageSize,page*pageSize),total:items.length,page,pageSize}}
@@ -327,10 +327,10 @@ if(require.main===module)(async()=>{
     },item.options));
 
     const tableCases=[
-      {role:'ADMIN',route:'/assets',section:'section[aria-labelledby="admin-assets-title"]',delay:'assetDelay',ready:'ASSET-0001'},
+      {role:'CISO',route:'/assets',section:'section[aria-labelledby="admin-assets-title"]',delay:'assetDelay',ready:'ASSET-0001'},
       {role:'USER',route:'/assets',section:'section[aria-labelledby="admin-assets-title"]',delay:'assetDelay',ready:'ASSET-0001'},
       {role:'APPROVER',route:'/approvals',section:'#approval-queue',delay:'requestDelay',ready:'request-1'},
-      {role:'ADMIN',route:'/audit',section:'section[aria-labelledby="audit-title"]',delay:'auditDelay',ready:'AUTH_LOGIN',data:'auditItems'},
+      {role:'CISO',route:'/audit',section:'section[aria-labelledby="audit-title"]',delay:'auditDelay',ready:'AUTH_LOGIN',data:'auditItems'},
       {role:'ADMIN',route:'/operations/email',section:'#email-health',delay:'emailDelay',ready:'Người nhận 1',data:'emailItems'},
     ];
     for(const item of tableCases)for(const width of [1440,390])await test(browser,`N4-table ${item.role} ${item.route} ${width}px keeps loading rows and columns in place`,()=>withFixture(browser,item.role,async({page,state})=>{
@@ -454,7 +454,7 @@ if(require.main===module)(async()=>{
 
     const tableStatusCases = [
       {role:'USER', route:'/assets', section:'#admin-assets', endpoint:'/assets', loading:'tài sản', label:'tài sản', search:'Tìm tài sản'},
-      {role:'ADMIN', route:'/assets', section:'#admin-assets', endpoint:'/assets', loading:'tài sản', label:'tài sản', search:'Tìm tài sản'},
+      {role:'CISO', route:'/assets', section:'#admin-assets', endpoint:'/assets', loading:'tài sản', label:'tài sản', search:'Tìm tài sản'},
       {role:'ADMIN', route:'/users', section:'#users', endpoint:'/users', loading:'tài khoản', label:'tài khoản', search:'Tìm tài khoản'},
       {role:'APPROVER', route:'/approvals', section:'#approval-queue', endpoint:'/requests', loading:'hàng chờ', label:'yêu cầu chờ duyệt', search:'Tìm yêu cầu'},
     ];
@@ -490,7 +490,7 @@ if(require.main===module)(async()=>{
       }));
     }
 
-    await test(browser,'T22 Audit Log exposes stable loading, results and retry status',()=>withFixture(browser,'ADMIN',async({page,state})=>{
+    await test(browser,'T22 Audit Log exposes stable loading, results and retry status',()=>withFixture(browser,'CISO',async({page,state})=>{
       const assertStatus=async(region,message)=>{
         const status=region.getByRole('status').filter({hasText:message});
         await status.waitFor();
@@ -550,16 +550,16 @@ if(require.main===module)(async()=>{
       const tokens=await read();assert.deepEqual(tokens.slice(0,3),['120ms','160ms','180ms']);const hoverLink=page.locator('.nav-item').first();assert.equal(await hoverLink.evaluate(element=>getComputedStyle(element).transitionDuration.split(',')[0].trim()),'0s');await hoverLink.hover();assert.equal(await hoverLink.evaluate(element=>getComputedStyle(element).transitionDuration.split(',')[0].trim()),'0.12s');await page.mouse.move(0,0);assert.equal(await page.locator('.nav-item-active').evaluate(element=>getComputedStyle(element).transitionDuration.split(',')[0].trim()),'0s');
       await page.getByRole('button',{name:'Chuyển sang giao diện tối'}).click();assert.deepEqual(await read(),tokens);await page.getByRole('button',{name:'Thêm người dùng'}).click();const form=page.getByRole('dialog');assert.equal(await form.evaluate(element=>getComputedStyle(element).animationDuration),'0.18s');await form.getByRole('button',{name:'Hủy',exact:true}).click();
       await page.evaluate(()=>{const original=Element.prototype.animate;Element.prototype.animate=function(...args){const animation=original.apply(this,args);if(this.id==='main-content')window.__tokenRouteAnimation=animation;return animation}});
-      await page.getByRole('link',{name:'Chính sách',exact:true}).click();await visible(page,'Chính sách mật mã');
+      await page.getByRole('link',{name:'Thông báo',exact:true}).click();await visible(page,'Thông báo');
       assert.equal(await routeAnimationCount(page),Number(motionEnabled));
       const duration=await page.evaluate(()=>window.__tokenRouteAnimation?.effect.getTiming().duration ?? null);
       assert.equal(duration,motionEnabled?parseFloat(tokens[1]):null);
     }));
-    for(const role of ['USER','APPROVER','ADMIN'])for(const theme of ['light','dark'])for(const width of [1440,1024,768,390])await test(browser,`L-matrix ${role} ${theme} ${width}px preserves shell, focus, reading colors and overflow containment`,()=>withFixture(browser,role,async({page,mutations})=>{
+    for(const role of ['USER','APPROVER','CISO','ADMIN'])for(const theme of ['light','dark'])for(const width of [1440,1024,768,390])await test(browser,`L-matrix ${role} ${theme} ${width}px preserves shell, focus, reading colors and overflow containment`,()=>withFixture(browser,role,async({page,mutations})=>{
       await page.setViewportSize({width,height:1000});await page.goto(origin+'/dashboard');await page.locator('.resource-region[aria-busy=false]').waitFor();if(theme==='dark')await page.getByRole('button',{name:'Chuyển sang giao diện tối'}).click();
-      await page.locator('.sidebar').evaluate(element=>element.dataset.reviewIdentity='viewport-shell');const destination=role==='USER'?'/assets':role==='APPROVER'?'/approvals':'/users';
+      await page.locator('.sidebar').evaluate(element=>element.dataset.reviewIdentity='viewport-shell');const destination=['USER','CISO'].includes(role)?'/assets':role==='APPROVER'?'/approvals':'/users';
       if(width<=820)await page.getByRole('button',{name:'Mở điều hướng',exact:true}).click();await page.locator(`.sidebar a[href="${destination}"]`).click();await page.waitForURL(origin+destination);await page.waitForFunction(()=>document.activeElement?.id==='page-title');
-      if(role==='USER')await page.getByRole('button',{name:/ASSET-0001/}).waitFor();else await page.getByRole('row').filter({hasText:role==='ADMIN'?'person1@example.test':'request-1'}).first().waitFor();
+      if(['USER','CISO'].includes(role))await page.getByRole('button',{name:/ASSET-0001/}).waitFor();else await page.getByRole('row').filter({hasText:role==='ADMIN'?'person1@example.test':'request-1'}).first().waitFor();
       assert.equal(await page.locator('.sidebar').getAttribute('data-review-identity'),'viewport-shell');const geometry=await page.evaluate(()=>{const title=document.querySelector('#page-title').getBoundingClientRect();return {overflow:document.documentElement.scrollWidth-innerWidth,titleLeft:title.left,titleRight:title.right,width:innerWidth}});assert(geometry.overflow<=1);assert(geometry.titleLeft>=0&&geometry.titleRight<=geometry.width);
       const contrast=await page.evaluate(()=>{const style=getComputedStyle(document.documentElement),luminance=hex=>{const value=hex.trim().replace('#',''),rgb=[0,2,4].map(i=>parseInt(value.slice(i,i+2),16)/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);return rgb[0]*0.2126+rgb[1]*0.7152+rgb[2]*0.0722};return [['--text','--surface'],['--text-soft','--surface'],['--text-muted','--surface'],['--on-brand','--brand'],['--on-danger','--danger-action']].map(([a,b])=>{const first=luminance(style.getPropertyValue(a)),second=luminance(style.getPropertyValue(b));return (Math.max(first,second)+0.05)/(Math.min(first,second)+0.05)})});assert(contrast.every(value=>value>=4.5),`selected text/button contrasts: ${contrast}`);
       const search=page.locator('#main-content input').first();await search.focus();await search.fill('Kiểm chứng bàn phím');await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>!!document.activeElement?.closest('#main-content')),true);assert.equal(await search.inputValue(),'Kiểm chứng bàn phím');assert.equal(mutations.length,0);
@@ -582,7 +582,7 @@ if(require.main===module)(async()=>{
       const notice=page.getByRole('region',{name:'Kết quả thao tác chưa rõ'});await notice.getByRole('button',{name:'Kiểm tra dữ liệu'}).click();await notice.getByRole('checkbox').check();await page.keyboard.press('Tab');const ack=notice.getByRole('button',{name:'Kết thúc đối chiếu'});await page.waitForFunction(()=>document.activeElement?.textContent==='Kết thúc đối chiếu');
       await page.waitForFunction(()=>{const ack=document.activeElement?.getBoundingClientRect(),footer=document.querySelector('[role=dialog] form footer')?.getBoundingClientRect();return ack&&footer&&ack.bottom<=footer.top-4},{},{timeout:1500});const box=await ack.boundingBox(),footer=await form.locator('form footer').boundingBox();assert(box.y+box.height<=footer.y-4,`focused acknowledgment bottom ${box.y+box.height} overlaps footer at ${footer.y}`);assert.equal(mutations.length,1);await page.screenshot({path:path.join(output,'l-mobile-keyboard-ack.png')});
     },{lostResponse:'/requests'}));
-    for(const width of [1440,390])await test(browser,`N4 ${width}px dashboard loading preserves its footprint and conceals provisional controls`,()=>withFixture(browser,'ADMIN',async({page,mutations})=>{
+    for(const width of [1440,390])await test(browser,`N4 ${width}px dashboard loading preserves its footprint and conceals provisional controls`,()=>withFixture(browser,'CISO',async({page,mutations})=>{
       await page.setViewportSize({width,height:1000});await page.goto(origin+'/dashboard');await page.getByText('Đang tải tổng quan…',{exact:true}).waitFor();
       const outline=page.locator('.loading-outline');assert.equal(await outline.evaluate(element=>element.inert),true);
       assert.equal(await page.getByRole('button',{name:/Mở chính sách/}).count(),0);assert.equal(await page.getByRole('region',{name:'Tổng quan an toàn',exact:true}).count(),0);
@@ -673,7 +673,7 @@ if(require.main===module)(async()=>{
       await page.goto(origin+'/users');await visible(page,'Người dùng và vai trò');const skip=page.getByRole('link',{name:'Bỏ qua điều hướng',exact:true});await skip.focus();await page.keyboard.press('Enter');await page.waitForFunction(()=>document.activeElement?.id==='main-content');assert.equal(new URL(page.url()).pathname,'/users');await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement?.textContent?.includes('Mở phân quyền')),true);
     }));
     await test(browser,'L/N reduced motion changed during navigation cancels enabled motion and subsequent pages stay immediate',()=>withFixture(browser,'ADMIN',async({page})=>{
-      await page.goto(origin+'/dashboard');await visible(page,'Sức khỏe tài sản mật mã');
+      await page.goto(origin+'/dashboard');await visible(page,'Tổng quan quản trị hệ thống');
       if(motionEnabled)await page.evaluate(()=>{
         const original=Element.prototype.animate;
         Element.prototype.animate=function(...args){
@@ -686,17 +686,17 @@ if(require.main===module)(async()=>{
       await visible(page,'Người dùng và vai trò');
       if(motionEnabled)await page.waitForFunction(()=>document.querySelector('#main-content').getAnimations().length>0);
       assert.equal(await routeAnimationCount(page),Number(motionEnabled));
-      await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.querySelector('#main-content').getAnimations().length===0);const count=await page.evaluate(()=>window.__routeAnimations);await page.getByRole('link',{name:'Chính sách',exact:true}).click();await visible(page,'Chính sách mật mã');assert.equal(await page.evaluate(()=>window.__routeAnimations),count);assert.equal(await page.locator('#main-content').evaluate(element=>getComputedStyle(element).opacity),'1');
+      await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.querySelector('#main-content').getAnimations().length===0);const count=await page.evaluate(()=>window.__routeAnimations);await page.getByRole('link',{name:'Thông báo',exact:true}).click();await visible(page,'Thông báo');assert.equal(await page.evaluate(()=>window.__routeAnimations),count);assert.equal(await page.locator('#main-content').evaluate(element=>getComputedStyle(element).opacity),'1');
       await page.emulateMedia({reducedMotion:'no-preference'});await page.getByRole('link',{name:'Người dùng & vai trò',exact:true}).click();await visible(page,'Người dùng và vai trò');assert.equal(await routeAnimationCount(page),count+Number(motionEnabled));
     }));
     for(const fallback of ['noAnimation','brokenAnimation'])await test(browser,`L/N ${fallback} still navigates, focuses content and preserves the shell`,()=>withFixture(browser,'ADMIN',async({page})=>{
-      await page.goto(origin+'/dashboard');await visible(page,'Sức khỏe tài sản mật mã');await page.locator('.sidebar').evaluate(element=>element.dataset.testIdentity='fallback-shell');await page.getByRole('link',{name:'Người dùng & vai trò',exact:true}).click();await visible(page,'Người dùng và vai trò');await page.waitForFunction(()=>document.activeElement?.id==='page-title');await page.getByRole('link',{name:'Chính sách',exact:true}).click();await visible(page,'Chính sách mật mã');assert.equal(await page.locator('#main-content').evaluate(element=>getComputedStyle(element).opacity),'1');assert.equal(await page.locator('.sidebar').getAttribute('data-test-identity'),'fallback-shell');assert.equal(await page.evaluate(()=>performance.getEntriesByType('navigation').length),1);
+      await page.goto(origin+'/dashboard');await visible(page,'Tổng quan quản trị hệ thống');await page.locator('.sidebar').evaluate(element=>element.dataset.testIdentity='fallback-shell');await page.getByRole('link',{name:'Người dùng & vai trò',exact:true}).click();await visible(page,'Người dùng và vai trò');await page.waitForFunction(()=>document.activeElement?.id==='page-title');await page.getByRole('link',{name:'Thông báo',exact:true}).click();await visible(page,'Thông báo');assert.equal(await page.locator('#main-content').evaluate(element=>getComputedStyle(element).opacity),'1');assert.equal(await page.locator('.sidebar').getAttribute('data-test-identity'),'fallback-shell');assert.equal(await page.evaluate(()=>performance.getEntriesByType('navigation').length),1);
     },{[fallback]:true}));
     await test(browser,'L/N ten rapid route changes with late reads reach the last page without stale rows or errors',()=>withFixture(browser,'ADMIN',async({page,calls})=>{
-      await page.goto(origin+'/dashboard');await visible(page,'Sức khỏe tài sản mật mã');await page.locator('.sidebar').evaluate(element=>element.dataset.testIdentity='rapid-shell');const routes=[['Người dùng & vai trò','/users'],['Chính sách','/policies'],['Audit Log','/audit']];
+      await page.goto(origin+'/dashboard');await visible(page,'Tổng quan quản trị hệ thống');await page.locator('.sidebar').evaluate(element=>element.dataset.testIdentity='rapid-shell');const routes=[['Người dùng & vai trò','/users'],['Thông báo','/notifications'],['Vận hành email','/operations/email']];
       for(let i=0;i<10;i++){const [label,path]=routes[i%3];await page.getByRole('link',{name:label,exact:true}).click();await page.waitForURL(origin+path)}
-      await visible(page,'Người dùng và vai trò');await page.getByRole('row').filter({hasText:'person1@example.test'}).waitFor();assert.equal(await page.locator('.sidebar').getAttribute('data-test-identity'),'rapid-shell');assert.equal(await page.locator('.toast').count(),0);assert.equal(await page.evaluate(()=>performance.getEntriesByType('navigation').length),1);assert.equal(await page.locator('.policy-table').count(),0);assert(calls.filter(call=>call.startsWith('GET /policies')).length>=1);
-    },{policyDelay:900}));
+      await visible(page,'Người dùng và vai trò');await page.getByRole('row').filter({hasText:'person1@example.test'}).waitFor();assert.equal(await page.locator('.sidebar').getAttribute('data-test-identity'),'rapid-shell');assert.equal(await page.locator('.toast').count(),0);assert.equal(await page.evaluate(()=>performance.getEntriesByType('navigation').length),1);assert.equal(await page.locator('.policy-table').count(),0);assert(calls.filter(call=>call.startsWith('GET /notifications/delivery-issues')).length>=1);
+    },{emailDelay:900}));
     for(const conflict of [false,true])await test(browser,`NAV-14 queue page two uses the fetched detail version for ${conflict?'a stale conflict':'a confirmed decision'}`,()=>withFixture(browser,'APPROVER',async({page,calls,mutations,state})=>{
       const queueUrl=origin+'/approvals?page=2&pageSize=10',requestId='request-31';
       await page.goto(queueUrl);await page.getByRole('button',{name:requestId,exact:true}).waitFor();
@@ -723,8 +723,8 @@ if(require.main===module)(async()=>{
       await page.locator('.asset-detail-page').getByRole('button',{name:'Về danh sách',exact:true}).last().click();
       await visible(page,'Hàng chờ cần quyết định');await page.getByRole('button',{name:requestId,exact:true}).waitFor();assert.equal(page.url(),queueUrl);
     },{requestVersion:11,decisionConflict:conflict}));
-    await test(browser,'NAV-27 menu and Back blockers preserve dirty input in the selected motion mode',()=>withFixture(browser,'ADMIN',async({page,mutations})=>{
-      await page.goto(origin+'/users');await page.getByRole('table').getByText('person1@example.test',{exact:true}).waitFor();
+    await test(browser,'NAV-27 menu and Back blockers preserve dirty input in the selected motion mode',()=>withFixture(browser,'CISO',async({page,mutations})=>{
+      await page.goto(origin+'/assets');await page.getByRole('button',{name:'ASSET-0001',exact:true}).waitFor();
       await page.evaluate(()=>{
         const original=Element.prototype.animate;
         Element.prototype.animate=function(...args){const animation=original.apply(this,args);if(this.id==='main-content'&&!window.__nav27Animation){
@@ -743,23 +743,23 @@ if(require.main===module)(async()=>{
         assert.equal(await page.locator('.nav-item[href="/policies"]').getAttribute('aria-current'),'page');
         assert.equal(await routeAnimationCount(page),animations);assert.equal(await running(),motionEnabled);assert.equal(mutations.length,0);
       };
-      await page.getByRole('link',{name:'Người dùng & vai trò',exact:true}).dispatchEvent('click');const blocker=page.getByRole('alertdialog');await blocker.waitFor();
+      await page.getByRole('link',{name:/Tài sản toàn hệ thống/}).dispatchEvent('click');const blocker=page.getByRole('alertdialog');await blocker.waitFor();
       assert.equal(await running(),motionEnabled);await blocker.getByRole('button',{name:'Ở lại',exact:true}).click();await blocker.waitFor({state:'hidden'});await checkStayed();
       await page.waitForFunction(()=>document.activeElement?.closest('form')?.getAttribute('aria-label')==='Tạo phiên bản chính sách');
       await page.goBack();await blocker.waitFor();assert.equal(await running(),motionEnabled);await blocker.getByRole('button',{name:'Ở lại',exact:true}).click();await blocker.waitFor({state:'hidden'});await checkStayed();
       await page.goBack();await blocker.waitFor();assert.equal(await running(),motionEnabled);await blocker.getByRole('button',{name:'Bỏ thay đổi'}).click();
-      await visible(page,'Người dùng và vai trò');await page.getByRole('table').getByText('person1@example.test',{exact:true}).waitFor();
+      await visible(page,'Tài sản mật mã');await page.getByRole('button',{name:'ASSET-0001',exact:true}).waitFor();
       assert.equal(await form.count(),0);assert.equal(await page.getByRole('alertdialog').count(),0);
       if(motionEnabled)assert.equal(await page.evaluate(()=>window.__nav27Animation.playState),'idle');
       assert.equal(await routeAnimationCount(page),animations+Number(motionEnabled));assert.equal(mutations.length,0);
       assert.equal(await page.evaluate(()=>performance.getEntriesByType('navigation').length),1);
     }));
     await test(browser,'NAV-28 ten rapid routes followed by logout discard a pending old-account read before another account enters',()=>withFixture(browser,'ADMIN',async({page,state,calls,mutations})=>{
-      await page.goto(origin+'/dashboard');await visible(page,'Sức khỏe tài sản mật mã');await page.locator('.sidebar').evaluate(element=>element.dataset.testIdentity='nav28-old-account');
+      await page.goto(origin+'/dashboard');await visible(page,'Tổng quan quản trị hệ thống');await page.locator('.sidebar').evaluate(element=>element.dataset.testIdentity='nav28-old-account');
       let release,readEntered;const gate=new Promise(resolve=>{release=resolve});
       state.userReadGate={then(resolve,reject){readEntered?.();return gate.then(resolve,reject)}};
       try{
-        const routes=[['Người dùng & vai trò','/users'],['Chính sách','/policies'],['Audit Log','/audit']];
+        const routes=[['Người dùng & vai trò','/users'],['Thông báo','/notifications'],['Vận hành email','/operations/email']];
         for(let index=0;index<10;index++){
           const [label,route]=routes[index%3];const pendingRead=route==='/users'?new Promise(resolve=>{readEntered=resolve}):null;
           await page.getByRole('link',{name:label,exact:true}).click();await page.waitForURL(origin+route);if(pendingRead)await pendingRead;readEntered=null;
@@ -790,7 +790,7 @@ if(require.main===module)(async()=>{
           if(review.boundary)for(const toast of document.querySelectorAll('.toast'))review.toastsAfterBoundary.push(toast.textContent);
         }).observe(document,{childList:true,characterData:true,subtree:true});
       },marker);
-      await page.goto(origin+'/dashboard');await visible(page,'Sức khỏe tài sản mật mã');
+      await page.goto(origin+'/dashboard');await visible(page,'Tổng quan quản trị hệ thống');
       const token=await page.evaluate(()=>{
         window.__nav28AdminShell={document,appShell:document.querySelector('.app-shell'),sidebar:document.querySelector('.sidebar'),topbar:document.querySelector('.topbar'),main:document.querySelector('#main-content')};
         return window.__nav28RoleDocument;
@@ -809,7 +809,7 @@ if(require.main===module)(async()=>{
         const saved=window[key];return {document:saved.document===document,appShell:saved.appShell===document.querySelector('.app-shell'),sidebar:saved.sidebar===document.querySelector('.sidebar'),topbar:saved.topbar===document.querySelector('.topbar'),main:saved.main===document.querySelector('#main-content')};
       },key);
       try{
-        const routes=[['Người dùng & vai trò','/users'],['Chính sách','/policies'],['Audit Log','/audit']];
+        const routes=[['Người dùng & vai trò','/users'],['Thông báo','/notifications'],['Vận hành email','/operations/email']];
         for(let index=0;index<10;index++){
           const [label,route]=routes[index%3],pendingRead=route==='/users'?new Promise(resolve=>{readEntered=resolve}):null;
           await page.getByRole('link',{name:label,exact:true}).click();await page.waitForURL(origin+route);
@@ -819,7 +819,7 @@ if(require.main===module)(async()=>{
         await visible(page,'Người dùng và vai trò');assert.equal(await page.locator('.table-shell').getAttribute('aria-busy'),'true');
         assert.equal(entered,4);assert.equal(responses.length,0,'All four marked ADMIN responses remain pending before role switching');
         assert.equal(await page.getByText(marker,{exact:true}).count(),0);assert.equal(mutations.length,0);
-        await page.getByRole('button',{name:'Vai trò hiện tại: Quản trị bảo mật',exact:true}).click();
+        await page.getByRole('button',{name:'Vai trò hiện tại: Quản trị hệ thống',exact:true}).click();
         const boundaryCalls=calls.length;await page.evaluate(()=>{window.__nav28RoleMonitor.boundary=true});
         await page.getByRole('menuitemradio',{name:/Nhân viên/}).click();
         await visible(page,'Tổng quan tài sản mã hóa');await page.getByRole('button',{name:'Vai trò hiện tại: Nhân viên',exact:true}).waitFor();
@@ -861,13 +861,13 @@ if(require.main===module)(async()=>{
       await page.setViewportSize({width:1440,height:800});
       await page.goto(origin+'/users?pageSize=10');await page.getByRole('table').getByText('person1@example.test',{exact:true}).waitFor();
       await page.evaluate(()=>window.scrollTo({top:900,behavior:'instant'}));await frames();
-      const saved=await page.evaluate(()=>scrollY);await page.getByRole('link',{name:'Chính sách',exact:true}).click();await visible(page,'Chính sách mật mã');await frames();assert.equal(await page.evaluate(()=>scrollY),0);
+      const saved=await page.evaluate(()=>scrollY);await page.getByRole('link',{name:'Thông báo',exact:true}).click();await visible(page,'Thông báo');await frames();assert.equal(await page.evaluate(()=>scrollY),0);
       let releaseBack,releaseQuery;state.userReadGate=new Promise(resolve=>{releaseBack=resolve});
       try{
         await page.goBack();await visible(page,'Người dùng và vai trò');await page.locator('.table-shell[aria-busy="true"]').waitFor();
         const pendingRange=await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight);
         assert(pendingRange<saved,`The pending list scroll range (${pendingRange}) must be below the saved offset (${saved}).`);
-        await page.getByRole('link',{name:'Audit Log',exact:true}).click();await page.getByRole('table').locator('tbody tr:not([aria-hidden])').first().waitFor();await frames();
+        await page.getByRole('link',{name:'Vận hành email',exact:true}).click();await page.getByRole('table').locator('tbody tr:not([aria-hidden])').first().waitFor();await frames();
         const auditRange=await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight);
         assert(auditRange>saved,`The audit scroll range (${auditRange}) must exceed the saved offset (${saved}).`);
         assert.equal(await page.evaluate(()=>scrollY),0);state.userReadGate=null;releaseBack();await frames();assert.equal(await page.evaluate(()=>scrollY),0);
@@ -891,7 +891,7 @@ if(require.main===module)(async()=>{
         assert(await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight)>manualOffset+200,'Loaded rows must have room for an unwanted automatic alignment.');
         assert(Math.abs(await page.evaluate(()=>scrollY)-manualOffset)<=2,'Late query rows must not override the user wheel gesture.');assert.equal(await page.getByLabel('Số dòng mỗi trang').inputValue(),'10');
       }finally{state.userReadGate=null;releaseBack?.();releaseQuery?.()}
-    },{auditItems:true,userOverrides:Object.fromEntries(users.map(user=>[user.id,{displayName:'Tên người dùng dài phục vụ kiểm tra cuộn '.repeat(20)}]))}));
+    },{emailItems:true,userOverrides:Object.fromEntries(users.map(user=>[user.id,{displayName:'Tên người dùng dài phục vụ kiểm tra cuộn '.repeat(20)}]))}));
     await test(browser,'NAV-21 lost request response stays locked across close and reopen, and inspection only reads',()=>withFixture(browser,'USER',async({page,state,mutations,calls})=>{
       await page.goto(origin+'/requests/new');let form=page.getByRole('dialog');await form.getByRole('option',{name:'Chính sách RSA v1'}).waitFor({state:'attached'});
       await form.locator('textarea').fill('NAV21 private-note-sentinel');await form.getByRole('button',{name:'Gửi yêu cầu'}).click();
@@ -937,7 +937,7 @@ if(require.main===module)(async()=>{
       await form.getByRole('button',{name:'Đóng',exact:true}).click();await page.getByRole('alertdialog').getByRole('button',{name:'Bỏ thay đổi'}).click();await page.getByRole('button',{name:'Thêm người dùng'}).click();form=page.getByRole('dialog');await form.locator('.mutation-notice[role="status"]').waitFor();assert.equal(await form.locator('input').first().isDisabled(),true);
       release();await page.getByRole('status').filter({hasText:'Đã tạo tài khoản.'}).waitFor();assert.equal(await form.count(),1);assert.equal(await form.locator('input').first().inputValue(),'');assert.equal(mutations.length,1);
     }));
-    for(const kind of ['policy','access','status','notification','email'])await test(browser,`NAV-21 ${kind} unknown outcome locks the matching write and exposes read-only inspection`,()=>withFixture(browser,kind==='notification'?'USER':'ADMIN',async({page,state,mutations,calls})=>{
+    for(const kind of ['policy','access','status','notification','email'])await test(browser,`NAV-21 ${kind} unknown outcome locks the matching write and exposes read-only inspection`,()=>withFixture(browser,kind==='notification'?'USER':kind==='policy'?'CISO':'ADMIN',async({page,state,mutations,calls})=>{
       let writeButton;
       if(kind==='policy'){await page.goto(origin+'/policies');await page.getByRole('button',{name:'Tạo phiên bản',exact:true}).click();const form=page.getByRole('form',{name:'Tạo phiên bản chính sách'});await form.locator('input[type=number]').first().fill('366');await form.getByRole('checkbox').check();writeButton=form.getByRole('button',{name:'Phát hành phiên bản'});state.lostResponse='/policies/policy-1/versions'}
       else if(kind==='access'){await page.goto(origin+'/users/access');await page.getByRole('button',{name:'Sau',exact:true}).click();await page.getByLabel('Người dùng',{exact:true}).selectOption('person-30');await page.getByLabel('Vai trò',{exact:true}).selectOption('ADMIN');await page.getByRole('checkbox').check();writeButton=page.getByRole('button',{name:'Lưu quyền truy cập'});state.lostResponse='/users/person-30/access'}
@@ -993,12 +993,12 @@ if(require.main===module)(async()=>{
       await page.goto(origin+'/dashboard');await page.getByRole('link',{name:'Người dùng & vai trò',exact:true}).click();await page.getByRole('button',{name:'Thêm người dùng'}).click();const form=page.getByRole('dialog');await form.locator('input').first().fill('Giữ tên chưa tạo');
       await page.goBack();await page.getByRole('alertdialog').getByRole('button',{name:'Ở lại',exact:true}).click();assert.equal(new URL(page.url()).pathname,'/users');assert.equal(await form.locator('input').first().inputValue(),'Giữ tên chưa tạo');
       await form.getByRole('button',{name:'Hủy',exact:true}).click();await page.getByRole('alertdialog').getByRole('button',{name:'Ở lại',exact:true}).click();assert.equal(await form.locator('input').first().inputValue(),'Giữ tên chưa tạo');
-      await page.goBack();await page.getByRole('alertdialog').getByRole('button',{name:'Bỏ thay đổi'}).click();await visible(page,'Sức khỏe tài sản mật mã');await form.waitFor({state:'hidden'});assert.equal(mutations.length,0);
+      await page.goBack();await page.getByRole('alertdialog').getByRole('button',{name:'Bỏ thay đổi'}).click();await visible(page,'Tổng quan quản trị hệ thống');await form.waitFor({state:'hidden'});assert.equal(mutations.length,0);
     }));
-    await test(browser,'Admin warning cards open lists filtered to the status displayed by each card',()=>withFixture(browser,'ADMIN',async({page,calls})=>{
-      await page.goto(origin+'/dashboard');await page.getByRole('button',{name:/Tài sản đã hết hạn/}).waitFor();await page.screenshot({path:path.join(output,'admin-warning-links-light.png'),fullPage:true});await page.getByRole('button',{name:'Chuyển sang giao diện tối'}).click();await page.screenshot({path:path.join(output,'admin-warning-links-dark.png'),fullPage:true});
-      await page.getByRole('button',{name:/Tài sản đã hết hạn/}).click();await page.getByRole('button',{name:'ASSET-0001',exact:true}).waitFor();assert.equal(new URL(page.url()).searchParams.get('status'),'EXPIRED');assert.equal(await page.locator('.admin-asset-controls select').inputValue(),'EXPIRED');
-      await page.getByRole('link',{name:'Tổng quan',exact:true}).click();await page.getByRole('button',{name:/Tài sản sắp hết hạn/}).click();await page.getByText('Không có tài sản phù hợp',{exact:true}).first().waitFor();assert.equal(new URL(page.url()).searchParams.get('status'),'EXPIRING_SOON');
+    await test(browser,'CISO warning links open lists filtered to the status displayed by each card',()=>withFixture(browser,'CISO',async({page,calls})=>{
+      await page.goto(origin+'/dashboard');await page.getByRole('link',{name:/Tài sản đã hết hạn/}).waitFor();await page.screenshot({path:path.join(output,'admin-warning-links-light.png'),fullPage:true});await page.getByRole('button',{name:'Chuyển sang giao diện tối'}).click();await page.screenshot({path:path.join(output,'admin-warning-links-dark.png'),fullPage:true});
+      await page.getByRole('link',{name:/Tài sản đã hết hạn/}).click();await page.getByRole('button',{name:'ASSET-0001',exact:true}).waitFor();assert.equal(new URL(page.url()).searchParams.get('status'),'EXPIRED');assert.equal(await page.locator('.admin-asset-controls select').inputValue(),'EXPIRED');
+      await page.getByRole('link',{name:'Tổng quan',exact:true}).click();await page.getByRole('link',{name:/Tài sản sắp hết hạn/}).click();await page.getByText('Không có tài sản phù hợp',{exact:true}).first().waitFor();assert.equal(new URL(page.url()).searchParams.get('status'),'EXPIRING_SOON');
       assert(calls.some(call=>call.startsWith('GET /assets?')&&call.includes('status=EXPIRED')));assert(calls.some(call=>call.startsWith('GET /assets?')&&call.includes('status=EXPIRING_SOON')));
     }));
     await test(browser,'Urgent dashboard warning opens the emergency queue and keeps its filter across history',()=>withFixture(browser,'APPROVER',async({page,calls})=>{
@@ -1030,13 +1030,13 @@ if(require.main===module)(async()=>{
       await page.getByLabel('Người dùng',{exact:true}).selectOption('person-2');await page.getByRole('alertdialog').getByRole('button',{name:'Ở lại',exact:true}).click();assert.equal(await page.getByLabel('Người dùng',{exact:true}).inputValue(),'person-1');assert.equal(await page.getByLabel('Vai trò',{exact:true}).inputValue(),'APPROVER');assert.equal(await page.getByRole('checkbox').first().isChecked(),true);
       await page.getByLabel('Người dùng',{exact:true}).selectOption('person-2');await page.getByRole('alertdialog').getByRole('button',{name:'Bỏ thay đổi'}).click();assert.equal(await page.getByLabel('Người dùng',{exact:true}).inputValue(),'person-2');assert.equal(await page.getByLabel('Vai trò',{exact:true}).inputValue(),'USER');assert.equal(mutations.length,0);
     }));
-    await test(browser,'Policy switching and reopening protect the current draft',()=>withFixture(browser,'ADMIN',async({page,mutations})=>{
+    await test(browser,'Policy switching and reopening protect the current draft',()=>withFixture(browser,'CISO',async({page,mutations})=>{
       await page.goto(origin+'/policies');await page.getByRole('button',{name:'Tạo phiên bản',exact:true}).first().click();const form=page.getByRole('form',{name:'Tạo phiên bản chính sách'});await form.locator('input[type=number]').first().fill('366');
       await form.getByRole('button',{name:'Hủy',exact:true}).click();await page.getByRole('alertdialog').getByRole('button',{name:'Ở lại',exact:true}).click();assert.equal(await form.locator('input[type=number]').first().inputValue(),'366');
       await form.getByRole('button',{name:'Hủy',exact:true}).click();await page.getByRole('alertdialog').getByRole('button',{name:'Bỏ thay đổi'}).click();
       await page.getByRole('button',{name:'Tạo phiên bản',exact:true}).last().click();await page.getByRole('heading',{name:'Tạo phiên bản · Chính sách thứ hai'}).waitFor();assert.equal(await form.locator('input[type=number]').first().inputValue(),'180');assert.equal(mutations.length,0);
     },{secondPolicy:true}));
-    for(const kind of ['request','create-user','policy','access'])await test(browser,`${kind} dirty state protects native reload and tab close, resets on restored values and stores no draft`,()=>withFixture(browser,kind==='request'?'USER':'ADMIN',async({page,mutations})=>{
+    for(const kind of ['request','create-user','policy','access'])await test(browser,`${kind} dirty state protects native reload and tab close, resets on restored values and stores no draft`,()=>withFixture(browser,kind==='request'?'USER':kind==='policy'?'CISO':'ADMIN',async({page,mutations})=>{
       const prevented=()=>page.evaluate(()=>{const event=new Event('beforeunload',{cancelable:true});window.dispatchEvent(event);return event.defaultPrevented});
       let field,original,dirtyValue;
       if(kind==='request'){await page.goto(origin+'/requests/new');await page.getByRole('option',{name:'Chính sách RSA v1'}).waitFor({state:'attached'});field=page.getByRole('dialog').locator('textarea');original='';dirtyValue='keep-value-sentinel';}
@@ -1101,7 +1101,10 @@ if(require.main===module)(async()=>{
     await test(browser,'Admin contextual search preserves current filters and announces an explicit fallback destination',()=>withFixture(browser,'ADMIN',async({page,calls})=>{
       await page.goto(origin+'/users?status=ACTIVE&pageSize=10&page=2');await page.getByRole('table').getByText('person11@example.test',{exact:true}).waitFor();let search=page.locator('.global-search input');assert.equal(await search.getAttribute('aria-label'),'Tìm người dùng');
       await search.fill('person31@example.test');await search.press('Enter');await page.getByRole('table').getByText('person31@example.test',{exact:true}).waitFor();let url=new URL(page.url());assert.equal(url.pathname,'/users');assert.equal(url.searchParams.get('page'),null);assert.equal(url.searchParams.get('pageSize'),'10');assert.equal(url.searchParams.get('status'),'ACTIVE');assert.equal(url.searchParams.get('q'),'person31@example.test');
-      await page.getByRole('link',{name:/Tài sản toàn hệ thống/}).click();await page.getByRole('button',{name:'ASSET-0001',exact:true}).waitFor();search=page.locator('.global-search input');assert.equal(await search.getAttribute('aria-label'),'Tìm tài sản');await search.fill('ASSET-0300');await search.press('Enter');await page.getByRole('button',{name:'ASSET-0300',exact:true}).waitFor();assert.equal(new URL(page.url()).pathname,'/assets');
+      assert.equal(await page.locator('.nav-item[href="/assets"],.nav-item[href="/audit"]').count(),0);
+    }));
+    await test(browser,'CISO contextual search targets assets and falls back to Audit Log from policies',()=>withFixture(browser,'CISO',async({page,calls})=>{
+      await page.goto(origin+'/assets');let search;await page.getByRole('button',{name:'ASSET-0001',exact:true}).waitFor();search=page.locator('.global-search input');assert.equal(await search.getAttribute('aria-label'),'Tìm tài sản');await search.fill('ASSET-0300');await search.press('Enter');await page.getByRole('button',{name:'ASSET-0300',exact:true}).waitFor();assert.equal(new URL(page.url()).pathname,'/assets');
       await page.getByRole('link',{name:'Chính sách',exact:true}).click();await page.getByRole('button',{name:'Tạo phiên bản',exact:true}).waitFor();search=page.locator('.global-search input');assert.equal(await search.getAttribute('aria-label'),'Tìm Audit Log');await search.fill('AUTH_LOGIN');await search.press('Enter');await page.getByText('Không tìm thấy nhật ký',{exact:true}).waitFor();assert.equal(new URL(page.url()).pathname,'/audit');assert(calls.some(call=>call.startsWith('GET /audit-logs?')&&call.includes('search=AUTH_LOGIN')));
     }));
     await test(browser,'User request search targets requests and does not fetch assets',()=>withFixture(browser,'USER',async({page,calls})=>{
@@ -1140,7 +1143,7 @@ if(require.main===module)(async()=>{
       await page.getByRole('table').getByRole('button',{name:'Vô hiệu hóa',exact:true}).click();await page.getByRole('table').getByText('person21@example.test',{exact:true}).waitFor();let params=new URL(page.url()).searchParams;assert.equal(params.get('page'),'3');assert.equal(params.get('status'),'ACTIVE');assert.equal(params.get('pageSize'),'10');assert.equal(mutations.length,1);assert.equal(mutations[0].endpoint,'/users/person-31/status');
       await page.goBack();await page.goForward();await page.getByRole('table').getByText('person21@example.test',{exact:true}).waitFor();params=new URL(page.url()).searchParams;assert.equal(params.get('page'),'3');assert.equal(mutations.length,1);
     },{userCount:31}));
-    for(const [role,route,endpoint,title] of [['USER','/notifications','/notifications','Chưa có thông báo'],['ADMIN','/audit','/audit-logs','Không tìm thấy nhật ký'],['ADMIN','/operations/email','/notifications/delivery-issues','Không có email cần xử lý']])await test(browser,`${route} applies pageSize even with a verified empty result`,()=>withFixture(browser,role,async({page,calls})=>{
+    for(const [role,route,endpoint,title] of [['USER','/notifications','/notifications','Chưa có thông báo'],['CISO','/audit','/audit-logs','Không tìm thấy nhật ký'],['ADMIN','/operations/email','/notifications/delivery-issues','Không có email cần xử lý']])await test(browser,`${route} applies pageSize even with a verified empty result`,()=>withFixture(browser,role,async({page,calls})=>{
       await page.goto(origin+route+'?pageSize=50');await page.getByText(title,{exact:true}).waitFor();assert.equal(await page.getByLabel('Số dòng mỗi trang').inputValue(),'50');assert(calls.some(call=>call.startsWith('GET '+endpoint+'?')&&call.includes('pageSize=50')));
       if(route==='/notifications')await page.locator('#notifications').getByRole('status').filter({hasText:'Danh sách thông báo trống.'}).waitFor();
       await page.getByLabel('Số dòng mỗi trang').selectOption('20');await page.waitForFunction(()=>new URL(location.href).searchParams.get('pageSize')==='20'||new URL(location.href).searchParams.get('pageSize')===null);await page.getByText(title,{exact:true}).waitFor();assert(calls.some(call=>call.startsWith('GET '+endpoint+'?')&&call.includes('pageSize=20')));
@@ -1160,14 +1163,14 @@ if(require.main===module)(async()=>{
       await page.locator('#request-asset option').nth(1).waitFor({state:'attached'});assert(calls.some(call=>call.includes('eligible=true')&&call.includes('ownedOnly=true')));
     },{roles:['USER','APPROVER'],mixedOwners:true,mixedCreators:true}));
     await test(browser,'Admin plus USER remains read-only after selecting USER and cannot deep-link to creation',()=>withFixture(browser,'USER',async({page,mutations,calls})=>{
-      await page.goto(origin+'/dashboard');await page.getByRole('button',{name:'Vai trò hiện tại: Quản trị bảo mật'}).click();await page.getByRole('menuitemradio',{name:/Nhân viên/}).click();await page.getByRole('button',{name:'Vai trò hiện tại: Nhân viên'}).waitFor();
+      await page.goto(origin+'/dashboard');await page.getByRole('button',{name:'Vai trò hiện tại: Quản trị hệ thống'}).click();await page.getByRole('menuitemradio',{name:/Nhân viên/}).click();await page.getByRole('button',{name:'Vai trò hiện tại: Nhân viên'}).waitFor();
       assert.equal(await page.getByRole('button',{name:'Tạo yêu cầu mới',exact:true}).count(),0);assert.equal(await page.getByRole('link',{name:'Tạo yêu cầu',exact:true}).count(),0);
       await page.goto(origin+'/assets/asset-300');await visible(page,'Tài sản 300');assert.equal(await page.getByRole('button',{name:/Yêu cầu gia hạn|^Thu hồi$/}).count(),0);
       const policyCalls=calls.filter(call=>call==='GET /policies').length;await page.goto(origin+'/requests/new');await visible(page,'Bạn không có quyền mở trang này');
       assert.equal(await page.getByRole('dialog').count(),0);assert.equal(calls.filter(call=>call==='GET /policies').length,policyCalls);assert.equal(mutations.length,0);
     },{roles:['USER','ADMIN']}));
     await test(browser,'Admin plus APPROVER cannot restore the queue or decision actions through display role',()=>withFixture(browser,'APPROVER',async({page,mutations})=>{
-      await page.goto(origin+'/dashboard');await page.getByRole('button',{name:'Vai trò hiện tại: Quản trị bảo mật'}).click();await page.getByRole('menuitemradio',{name:/Người phê duyệt/}).click();
+      await page.goto(origin+'/dashboard');await page.getByRole('button',{name:'Vai trò hiện tại: Quản trị hệ thống'}).click();await page.getByRole('menuitemradio',{name:/Người phê duyệt/}).click();
       await page.getByRole('status').filter({hasText:'chỉ xem số liệu'}).waitFor();assert.equal(await page.getByText('Mở Hàng chờ phê duyệt để kiểm tra và đưa ra quyết định.',{exact:true}).count(),0);
       await page.goto(origin+'/requests/request-1');await visible(page,'Yêu cầu kiểm thử 1');await page.locator('.resource-region[aria-label="Chi tiết"][aria-busy="false"]').waitFor();assert.equal(await page.getByRole('button',{name:/^Phê duyệt$|^Từ chối$/}).count(),0);
       assert.equal(await page.getByRole('link',{name:/Hàng chờ phê duyệt/}).count(),0);await page.goto(origin+'/approvals');await visible(page,'Bạn không có quyền mở trang này');assert.equal(mutations.length,0);
@@ -1209,15 +1212,15 @@ if(require.main===module)(async()=>{
       assert.equal(await form.locator('input').nth(1).inputValue(),'reference-retry@example.test');assert.equal(mutations.length,0);assert.equal(calls.filter(call=>call==='GET /users/reference-data').length,2);assert.equal(calls.filter(call=>call.startsWith('GET /dashboard/summary')).length,1);
       await form.getByRole('button',{name:'Tạo tài khoản'}).click();await form.waitFor({state:'hidden'});assert.equal(mutations[0].body.email,'reference-retry@example.test');
     },{referenceFail:true}));
-    await test(browser,'An audit read failure leaves Users usable and does not fetch dashboard charts',()=>withFixture(browser,'ADMIN',async({page,calls})=>{
-      await page.goto(origin+'/audit');await page.getByRole('alert').filter({hasText:'Audit Log tạm thời'}).waitFor();await page.getByRole('link',{name:'Người dùng & vai trò',exact:true}).click();await page.getByRole('table').getByText('person1@example.test',{exact:true}).waitFor();
+    await test(browser,'An audit read failure leaves Assets usable and does not fetch dashboard charts',()=>withFixture(browser,'CISO',async({page,calls})=>{
+      await page.goto(origin+'/audit');await page.getByRole('alert').filter({hasText:'Audit Log tạm thời'}).waitFor();await page.getByRole('link',{name:/Tài sản toàn hệ thống/}).click();await page.getByRole('button',{name:'ASSET-0001',exact:true}).waitFor();
       assert.equal(await page.getByRole('alert').count(),0);assert.equal(calls.filter(call=>call.startsWith('GET /dashboard?')).length,0);assert.equal(calls.filter(call=>call.startsWith('GET /dashboard/summary')).length,1);
     },{auditFail:true}));
-    await test(browser,'Multi-role dashboard requests the granted display role instead of dominant-role data',()=>withFixture(browser,'ADMIN',async({page,calls})=>{
-      await page.goto(origin+'/dashboard');await page.locator('.metric-row').getByText('990',{exact:true}).waitFor();await page.getByRole('button',{name:'Vai trò hiện tại: Quản trị bảo mật'}).click();await page.getByRole('menuitemradio',{name:/Nhân viên/}).click();
+    await test(browser,'Multi-role dashboard requests the granted display role instead of dominant-role data',()=>withFixture(browser,'CISO',async({page,calls})=>{
+      await page.goto(origin+'/dashboard');await page.locator('.metric-row').getByText('990',{exact:true}).waitFor();await page.getByRole('button',{name:'Vai trò hiện tại: Giám đốc bảo mật'}).click();await page.getByRole('menuitemradio',{name:/Nhân viên/}).click();
       await page.locator('.metric-featured strong').getByText('317',{exact:true}).waitFor();assert(calls.includes('GET /dashboard?role=USER'));assert(calls.includes('GET /dashboard/summary?role=USER'));assert.equal(await page.locator('.metric-row').getByText('990',{exact:true}).count(),0);
-    },{roles:['ADMIN','USER'],ownerTotal:317,adminTotal:990}));
-    await test(browser,'Verified empty policies are distinct from loading and error',()=>withFixture(browser,'ADMIN',async({page})=>{
+    },{roles:['CISO','USER'],ownerTotal:317,adminTotal:990}));
+    await test(browser,'Verified empty policies are distinct from loading and error',()=>withFixture(browser,'CISO',async({page})=>{
       await page.goto(origin+'/policies');await page.getByText('Chưa có chính sách',{exact:true}).waitFor();assert.equal(await page.getByRole('alert').count(),0);assert.equal(await page.getByRole('button',{name:'Tạo phiên bản',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Tạo chính sách',exact:true}).isEnabled(),true);
     },{emptyPolicies:true}));
     await test(browser,'Malformed escaped detail ID from client history is recoverable and does not crash the shell',()=>withFixture(browser,'USER',async({page,calls})=>{
@@ -1242,23 +1245,21 @@ if(require.main===module)(async()=>{
       await page.getByRole('link',{name:/Tài sản của tôi/}).locator('.nav-count').getByText('320',{exact:true}).waitFor();
       await page.screenshot({path:path.join(output,'user-resource-dashboard.png'),fullPage:true});
     },{dashboardDelay:300,summaryDelay:1600,notificationDelay:2200}));
-    await test(browser,'Page network reads stay with their owner and shell reads survive normal navigation',()=>withFixture(browser,'ADMIN',async({page,calls})=>{
-      await page.goto(origin+'/users');await page.getByRole('table').getByText('person1@example.test',{exact:true}).waitFor();
-      await page.getByRole('link',{name:'Chính sách',exact:true}).click();await page.getByRole('button',{name:'Tạo phiên bản',exact:true}).waitFor();
+    await test(browser,'Page network reads stay with their owner and shell reads survive normal navigation',()=>withFixture(browser,'CISO',async({page,calls})=>{
+      await page.goto(origin+'/policies');await page.getByRole('button',{name:'Tạo phiên bản',exact:true}).waitFor();
       await page.getByRole('link',{name:/Tài sản toàn hệ thống/}).click();await page.getByRole('button',{name:'ASSET-0001',exact:true}).waitFor();
       await page.getByRole('link',{name:'Audit Log',exact:true}).click();await page.getByText('Không tìm thấy nhật ký',{exact:true}).waitFor();
-      await page.getByRole('link',{name:'Người dùng & vai trò',exact:true}).click();await page.getByRole('table').getByText('person1@example.test',{exact:true}).waitFor();
       assert.equal(calls.filter(call=>call.startsWith('GET /dashboard/summary')).length,1);assert.equal(calls.filter(call=>call.includes('read=false')).length,1);
       assert.equal(calls.filter(call=>call.startsWith('GET /dashboard?')).length,0);assert.equal(calls.filter(call=>call==='GET /policies/admin').length,1);assert.equal(calls.filter(call=>call.startsWith('GET /assets?')).length,1);
-      assert.equal(calls.filter(call=>call.startsWith('GET /users?')).length,2);
+      assert.equal(calls.filter(call=>call.startsWith('GET /users?')).length,0);
     }));
-    await test(browser,'Policy initial failure never appears as empty and retry only reloads policies',()=>withFixture(browser,'ADMIN',async({page,state,calls})=>{
+    await test(browser,'Policy initial failure never appears as empty and retry only reloads policies',()=>withFixture(browser,'CISO',async({page,state,calls})=>{
       await page.goto(origin+'/policies');await page.getByRole('alert').filter({hasText:'Chính sách tạm thời'}).waitFor();
       assert.equal(await page.getByText('Chưa có chính sách',{exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Tạo phiên bản',exact:true}).count(),0);
       state.policyFail=false;await page.getByRole('alert').getByRole('button',{name:'Thử lại'}).click();await page.getByRole('button',{name:'Tạo phiên bản',exact:true}).waitFor();
       assert.equal(calls.filter(call=>call==='GET /policies/admin').length,2);assert.equal(calls.filter(call=>call.startsWith('GET /dashboard/summary')).length,1);assert.equal(calls.filter(call=>call.includes('read=false')).length,1);
     },{policyFail:true}));
-    await test(browser,'Policy refetch preserves dirty fields on outage and drops them on 403',()=>withFixture(browser,'ADMIN',async({page,state,calls})=>{
+    await test(browser,'Policy refetch preserves dirty fields on outage and drops them on 403',()=>withFixture(browser,'CISO',async({page,state,calls})=>{
       await page.goto(origin+'/policies');await page.getByRole('button',{name:'Tạo phiên bản',exact:true}).click();const form=page.getByRole('form',{name:'Tạo phiên bản chính sách'});await form.locator('input[type=number]').first().fill('366');
       state.policyFail=true;await page.getByRole('button',{name:'Làm mới chính sách'}).dispatchEvent('click');await page.getByRole('alert').filter({hasText:'Đang hiển thị dữ liệu lần tải trước'}).waitFor();
       assert.equal(await form.locator('input[type=number]').first().inputValue(),'366');assert.equal(await form.getByRole('button',{name:'Phát hành phiên bản'}).isDisabled(),true);
@@ -1294,17 +1295,17 @@ if(require.main===module)(async()=>{
       await page.waitForFunction(()=>document.querySelector('#request-asset')?.selectedOptions[0]?.textContent?.includes('ASSET-0300'));
       await page.getByRole('button',{name:'Vai trò hiện tại: Nhân viên'}).waitFor();assert.match(page.url(),/\/requests\/new\?type=RENEW/);
     },{roles:['APPROVER','USER']}));
-    await test(browser,'Dirty role switching applies only after discard and cancellation leaves no pending switch',()=>withFixture(browser,'ADMIN',async({page})=>{
+    await test(browser,'Dirty role switching applies only after discard and cancellation leaves no pending switch',()=>withFixture(browser,'CISO',async({page})=>{
       await page.goto(origin+'/policies');await page.getByRole('button',{name:'Tạo phiên bản',exact:true}).click();const form=page.getByRole('form',{name:'Tạo phiên bản chính sách'});
       await form.locator('input[type=number]').first().fill('366');
-      const switchRole=async()=>{const button=page.getByRole('button',{name:'Vai trò hiện tại: Quản trị bảo mật'});if(await button.getAttribute('aria-expanded')!=='true')await button.dispatchEvent('click');await page.getByRole('menuitemradio',{name:/Nhân viên/}).dispatchEvent('click')};
+      const switchRole=async()=>{const button=page.getByRole('button',{name:'Vai trò hiện tại: Giám đốc bảo mật'});if(await button.getAttribute('aria-expanded')!=='true')await button.dispatchEvent('click');await page.getByRole('menuitemradio',{name:/Nhân viên/}).dispatchEvent('click')};
       await switchRole();await page.getByRole('alertdialog').getByRole('button',{name:'Ở lại',exact:true}).click();
       assert.match(page.url(),/\/policies$/);assert.equal(await form.locator('input[type=number]').first().inputValue(),'366');
-      await page.getByRole('button',{name:'Vai trò hiện tại: Quản trị bảo mật'}).waitFor();
+      await page.getByRole('button',{name:'Vai trò hiện tại: Giám đốc bảo mật'}).waitFor();
       await switchRole();await page.getByRole('alertdialog').getByRole('button',{name:'Bỏ thay đổi'}).click();
       await visible(page,'Tổng quan tài sản mã hóa');await page.getByRole('button',{name:'Vai trò hiện tại: Nhân viên'}).waitFor();
       assert.equal(await form.count(),0);assert.equal(new URL(page.url()).pathname,'/dashboard');
-    },{roles:['ADMIN','USER']}));
+    },{roles:['CISO','USER']}));
     await test(browser,'Session expiry removes dirty forms and restores only the URL after new login',()=>withFixture(browser,'USER',async({page,state})=>{
       await page.goto(origin+'/requests/new');const form=page.getByRole('dialog');await form.getByRole('option',{name:'Chính sách RSA v1'}).waitFor({state:'attached'});
       await form.locator('textarea').fill('Nội dung của phiên đã hết hạn');state.expire=true;state.refreshDenied=true;
@@ -1334,21 +1335,21 @@ if(require.main===module)(async()=>{
       state.loginUser={id:'new-session-user',displayName:'Tài khoản khác'};await login(page);await page.getByRole('button',{name:'ASSET-0001',exact:true}).waitFor();
       assert.equal(await page.locator('.sidebar').getAttribute('data-test-identity'),null);
     }));
-    await test(browser,'Explicit logout removes dirty policy fields without a discard blocker',()=>withFixture(browser,'ADMIN',async({page})=>{
+    await test(browser,'Explicit logout removes dirty policy fields without a discard blocker',()=>withFixture(browser,'CISO',async({page})=>{
       await page.goto(origin+'/policies');await page.getByRole('button',{name:'Tạo phiên bản',exact:true}).click();const form=page.getByRole('form',{name:'Tạo phiên bản chính sách'});
       await form.locator('input[type=number]').first().fill('366');await page.getByRole('button',{name:'Đăng xuất',exact:true}).dispatchEvent('click');await page.locator('.login-card').waitFor();
       assert.equal(await page.getByRole('alertdialog').count(),0);assert.equal(await form.count(),0);
       await login(page);await visible(page,'Chính sách mật mã');assert.equal(await form.count(),0);
     }));
-    await test(browser,'Revoked role closes its dirty form and does not retry the old mutation',()=>withFixture(browser,'ADMIN',async({page,state,calls,mutations})=>{
+    await test(browser,'Revoked role closes its dirty form and does not retry the old mutation',()=>withFixture(browser,'CISO',async({page,state,calls,mutations})=>{
       await page.goto(origin+'/policies');await page.getByRole('button',{name:'Tạo phiên bản',exact:true}).click();const form=page.getByRole('form',{name:'Tạo phiên bản chính sách'});
       await form.locator('input[type=number]').first().fill('366');await form.locator('input[type=checkbox]').check();state.expire=true;state.refreshUser={roles:['USER']};
       await form.getByRole('button',{name:'Phát hành phiên bản'}).click();await visible(page,'Tổng quan tài sản mã hóa');
       await page.getByRole('button',{name:'Vai trò hiện tại: Nhân viên'}).waitFor();assert.equal(await form.count(),0);assert.equal(await page.getByRole('alertdialog').count(),0);
       assert.equal(calls.filter(call=>call.startsWith('POST /policies/')).length,1);assert.equal(mutations.length,0);
       assert(!await page.locator('body').innerText().then(text=>text.includes('Đã phát hành')));
-    },{roles:['ADMIN','USER']}));
-    await test(browser,'Nested routing preserves shell, theme, title and focus',()=>withFixture(browser,'ADMIN',async({page})=>{
+    },{roles:['CISO','USER']}));
+    await test(browser,'Nested routing preserves shell, theme, title and focus',()=>withFixture(browser,'CISO',async({page})=>{
       await page.goto(origin+'/dashboard');await visible(page,'Sức khỏe tài sản mật mã');
       await page.locator('.sidebar').evaluate(el=>el.dataset.testIdentity='persistent-shell');
       await page.getByRole('button',{name:'Chuyển sang giao diện tối'}).click();
@@ -1397,10 +1398,11 @@ if(require.main===module)(async()=>{
       await page.getByRole('alert').waitFor({state:'hidden'});assert.equal(calls.filter(call=>call.includes('/dashboard')).length,dashboardCalls);
       await page.getByRole('link',{name:/Tài sản của tôi/}).click();await page.getByRole('button',{name:'ASSET-0001',exact:true}).waitFor();
     }));
-    await test(browser,'Admin asset detail has no User request mutations',()=>withFixture(browser,'ADMIN',async({page})=>{
+    await test(browser,'CISO asset detail has no User request mutations',()=>withFixture(browser,'CISO',async({page})=>{
       await page.goto(origin+'/assets/asset-300');await visible(page,'Tài sản 300');await page.locator('.resource-region[aria-label="Chi tiết"][aria-busy="false"]').waitFor();
       assert.equal(await page.locator('.asset-detail-page').getByRole('button',{name:'Yêu cầu gia hạn'}).count(),0);
       assert.equal(await page.locator('.asset-detail-page').getByRole('button',{name:'Thu hồi',exact:true}).count(),0);
+      assert.equal(await page.getByRole('button',{name:'Thu hồi khẩn cấp',exact:true}).count(),1);
       await page.goto(origin+'/requests/new');await visible(page,'Bạn không có quyền mở trang này');assert.equal(await page.locator('.asset-detail-page').count(),0);
       await page.goto(origin+'/unknown-page');await visible(page,'Không tìm thấy trang');await page.waitForFunction(()=>document.activeElement?.id==='page-title');
     }));
@@ -1473,7 +1475,7 @@ if(require.main===module)(async()=>{
       assert.equal(mutations[0].endpoint,'/users');assert.equal(mutations[0].body.email,'isolated@example.test');assert.deepEqual(mutations[0].body.roles,['USER']);
       assert(!calls.some(call=>call.startsWith('GET /audit-logs')||call.startsWith('GET /policies')||call.startsWith('GET /assets')));
     }));
-    await test(browser,'Admin policy version mutation retains the expected version contract',()=>withFixture(browser,'ADMIN',async({page,mutations})=>{
+    await test(browser,'CISO policy version mutation retains the expected version contract',()=>withFixture(browser,'CISO',async({page,mutations})=>{
       await page.goto(origin+'/policies');await page.getByRole('button',{name:'Tạo phiên bản',exact:true}).click();const form=page.getByRole('form',{name:'Tạo phiên bản chính sách'});
       await form.locator('input[type=number]').first().fill('366');await form.locator('input[type=checkbox]').check();await form.getByRole('button',{name:'Phát hành phiên bản'}).click();await form.waitFor({state:'hidden'});
       assert.equal(mutations[0].endpoint,'/policies/policy-1/versions');assert.equal(mutations[0].body.expectedVersion,1);assert.equal(mutations[0].body.maximumValidityDays,366);
@@ -1483,7 +1485,7 @@ if(require.main===module)(async()=>{
       await page.getByRole('dialog').getByRole('button',{name:'Xác nhận phê duyệt'}).click();await page.getByRole('dialog').waitFor({state:'hidden'});
       assert.equal(mutations.length,1);assert.equal(mutations[0].body.version,'7');assert.equal(mutations[0].body.decision,'APPROVED');
     }));
-    for(const role of ['USER','APPROVER','ADMIN'])await test(browser,`${role} notification beyond page one opens details and marks read`,()=>withFixture(browser,role,async({page,mutations})=>{
+    for(const role of ['USER','APPROVER','CISO'])await test(browser,`${role} notification beyond page one opens details and marks read`,()=>withFixture(browser,role,async({page,mutations})=>{
       await page.goto(origin+'/notifications?page=2');await page.getByRole('button',{name:'Xem chi tiết',exact:true}).first().click();await visible(page,role==='APPROVER'?'Yêu cầu kiểm thử 1':'Tài sản 300');
       await page.locator('.resource-region[aria-label="Chi tiết"][aria-busy="false"]').waitFor();
       assert(mutations.some(mutation=>mutation.endpoint==='/notifications/notification-11/read'));

@@ -1,7 +1,7 @@
 // Real API/worker/browser coverage for the approved T18 flow; no intercepted HTTP.
 const assert = require('node:assert/strict');
 const path = require('node:path');
-module.exports = async function verifyAssetLineage({ test, call, expectStatus, createRequest, account, approver, admin, policy, newPage, uiLogin, origin, output }) {
+module.exports = async function verifyAssetLineage({ test, call, expectStatus, createRequest, account, approver, ciso, policy, newPage, uiLogin, origin, output }) {
   let fixture;
   async function complete(request) {
     expectStatus(await call('POST', `/requests/${request.id}/decision`, { decision: 'APPROVED', version: String(request.version) }, approver.accessToken), 201);
@@ -25,8 +25,8 @@ module.exports = async function verifyAssetLineage({ test, call, expectStatus, c
       type: 'REVOKE', targetAssetId: renewed.resultAssetId, policyVersionId: policy.id,
       reason: 'T18 revocation lineage verification', parameters: {},
     }, account.accessToken), 201));
-    const previous = expectStatus(await call('GET', '/assets/' + issued.resultAssetId, undefined, admin.accessToken), 200);
-    const next = expectStatus(await call('GET', '/assets/' + renewed.resultAssetId, undefined, admin.accessToken), 200);
+    const previous = expectStatus(await call('GET', '/assets/' + issued.resultAssetId, undefined, ciso.accessToken), 200);
+    const next = expectStatus(await call('GET', '/assets/' + renewed.resultAssetId, undefined, ciso.accessToken), 200);
     assert.equal(previous.status, 'SUPERSEDED'); assert.equal(next.status, 'REVOKED');
     fixture = { previous, next, revoked }; return fixture;
   }
@@ -64,7 +64,7 @@ module.exports = async function verifyAssetLineage({ test, call, expectStatus, c
   });
   await test('T18 real UI: Admin sees lineage without unavailable request links', async () => {
     const { next } = await prepare(); const { page, errors } = await newPage();
-    await page.goto(new URL('/assets/' + next.id, origin).href); await uiLogin(page, 'admin@congty.com');
+    await page.goto(new URL('/assets/' + next.id, origin).href); await uiLogin(page, 'ciso@congty.com');
     const history = page.locator('.history-timeline'); await history.locator('ol').waitFor();
     assert.equal(await history.locator('a[href^="/requests/"]').count(), 0);
     assert.equal(await history.locator('a[href^="/assets/"]').count(), 1); assert.deepEqual(errors, []);

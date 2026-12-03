@@ -133,14 +133,20 @@ async function main(argument) {
   function fingerprint(database, projection = 'full', tables = legacyTables) {
     const ignored = projection === 'full' ? {} : { crypto_assets: 'updated_at', ...(projection === 'candidate' && {
       departments: 'version', users: 'invitation_pending', crypto_assets: 'provider_scope,updated_at',
-      auth_sessions: 'mfa_token_version,oidc_session_id', requests: 'cancellation_reason',
+      auth_sessions: 'mfa_token_version,oidc_session_id', requests: 'cancellation_reason,emergency_revocation',
       request_decisions: 'approval_level', notifications: 'claimed_at,account_action_id',
     }) };
     const queries = tables.map(table => {
       assert.match(table, /^[a-z][a-z0-9_]*$/);
-      const fields = ignored[table] ? `to_jsonb(t)-ARRAY[${ignored[table].split(',').map(field => `'${field}'`).join(',')}]` : 'to_jsonb(t)';
+      let fields = ignored[table] ? `to_jsonb(t)-ARRAY[${ignored[table].split(',').map(field => `'${field}'`).join(',')}]` : 'to_jsonb(t)';
+      const demoCiso = "'04444444-6666-6666-6666-666666666666'::uuid";
+      const where = projection === 'full' ? '' : table === 'roles' ? " WHERE code <> 'CISO'" :
+        table === 'user_roles' ? ' WHERE user_id <> ' + demoCiso : '';
+      if (projection !== 'full' && table === 'roles') fields = "CASE WHEN code='ADMIN' THEN to_jsonb(t)-'name' ELSE to_jsonb(t) END";
+      if (projection !== 'full' && table === 'users') fields = "CASE WHEN id=" + demoCiso + " THEN (" + fields + ")-'token_version' ELSE " + fields + " END";
+      if (projection !== 'full' && table === 'auth_sessions') fields = "CASE WHEN user_id=" + demoCiso + " THEN (" + fields + ")-'revoked_at' ELSE " + fields + " END";
       return `SELECT '${table}' AS name,count(*)||':'||md5(COALESCE(string_agg(row_text,'|' ORDER BY row_text),'')) AS fingerprint
-        FROM (SELECT (${fields})::text AS row_text FROM public.${table} t) source`;
+        FROM (SELECT (${fields})::text AS row_text FROM public.${table} t${where}) source`;
     });
     const snapshot = JSON.parse(sql(database, `SELECT json_object_agg(name,fingerprint) FROM (${queries.join(' UNION ALL ')}) snapshots;`));
     assert.deepEqual(Object.keys(snapshot).sort(), [...tables].sort());
@@ -215,7 +221,15 @@ async function main(argument) {
             assert(history.lineage.assets.some(item=>item.relation==='predecessor'&&item.code==='KEY-DEV-OLD'));
           }
           const admin=await request('/auth/login',200,null,{email:'admin@congty.com',password:'Password@123'});
-          const audit=await request('/audit-logs?limit=50',200,admin.accessToken);assert(Array.isArray(audit)&&audit.length>0);
+          let auditor = admin;
+          if (readyPath.endsWith('/ready')) {
+            const ciso = await request('/auth/login',200,null,{email:'ciso@congty.com',password:'Password@123'});
+            assert.deepEqual((await request('/auth/me',200,ciso.accessToken)).roles,['CISO']);
+            await request('/audit-logs?limit=50',403,admin.accessToken);
+            await request('/users?page=1',403,ciso.accessToken);
+            auditor = ciso;
+          }
+          const audit=await request('/audit-logs?limit=50',200,auditor.accessToken);assert(Array.isArray(audit)&&audit.length>0);
         }
         process.stdout.write('PASS');
       })().catch(()=>{process.exitCode=1});`;
@@ -342,6 +356,8 @@ async function main(argument) {
       assert(upgraded.every(entry => /^[a-f0-9]{64}$/.test(entry.checksum)));
       assert.deepEqual(upgraded.slice(0, legacyVersions.length).map(({ version, applied_at }) => ({ version, applied_at })), originalLedger);
       assert.deepEqual(fingerprint(upgradeDatabase, 'candidate'), originalProjected);
+      assert.equal(sql(upgradeDatabase, "SELECT name FROM roles WHERE code='ADMIN';"), 'Quản trị hệ thống');
+      assert.equal(sql(upgradeDatabase, "SELECT string_agg(r.code,',' ORDER BY r.code) FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON ur.role_id=r.id WHERE u.email='ciso@congty.com';"), 'CISO');
       assert.equal(sql(upgradeDatabase, 'SELECT count(*) FROM auth_sessions WHERE mfa_token_version IS NOT NULL OR oidc_session_id IS NOT NULL;'), '0');
       assert.equal(sql(upgradeDatabase, 'SELECT count(*) FROM request_decisions WHERE approval_level<>1;'), '0');
       assert.equal(sql(upgradeDatabase, 'SELECT last_value,is_called FROM audit_logs_id_seq;'), beforeSeq);
@@ -374,7 +390,7 @@ async function main(argument) {
         assert.equal(sql(upgradeDatabase, `SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND usename='${runtimeRole}' AND application_name='crypta-api';`) !== '0', true);
         assert.equal(sql(upgradeDatabase, `SELECT has_table_privilege('${runtimeRole}','audit_logs','UPDATE') OR has_table_privilege('${runtimeRole}','audit_logs','DELETE');`), 'f');
       } finally { removeContainer(candidate); }
-      return { readiness: true, ownerLineage: true, adminAudit: true, runtimeCannotUpdateOrDeleteAudit: true };
+      return { readiness: true, ownerLineage: true, cisoAudit: true, runtimeCannotUpdateOrDeleteAudit: true };
     });
 
     await check('Restore the original dump in a separate database and restart the baseline API', async () => {

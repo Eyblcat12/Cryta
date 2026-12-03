@@ -1,5 +1,5 @@
 import { Plus,Search } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { Link,useNavigate } from 'react-router';
 import { api } from './api';
 import { ResourceRegion } from './ResourceRegion';
 import { UserOverview } from './UserOverview';
@@ -20,7 +20,14 @@ function DashboardContent({context,dashboard,updating}:{context:WorkspacePageCon
         ?<><section className="metric-row" aria-label="Tổng quan an toàn">
           <article className="metric"><div><span>Tài sản mật mã</span><strong>{dashboard.metrics.total_assets}</strong></div></article>
           <article className="metric"><div><span>Sắp hết hạn</span><strong>{dashboard.metrics.expiring}</strong></div></article>
-        </section><OverviewInsights role="CISO" dashboard={dashboard}/></>
+        </section><OverviewInsights role="CISO" dashboard={dashboard}/>
+          <section className="content-section compact-section" aria-labelledby="ciso-priority-title">
+            <div className="section-heading"><h2 id="ciso-priority-title">Cảnh báo ưu tiên</h2></div>
+            <div className="heading-actions">
+              <Link className="secondary-button" to="/assets?status=EXPIRING_SOON">Tài sản sắp hết hạn</Link>
+              <Link className="secondary-button" to="/assets?status=EXPIRED">Tài sản đã hết hạn</Link>
+            </div>
+          </section></>
         :<AdminDashboard role="ADMIN" view="dashboard" dashboard={dashboard} navigate={navigate} refreshKey={context.revisions.dashboard} currentUserId={context.user.id} onCreateUser={context.onCreateUser} onNotify={context.onNotify}/>;
 }
 
