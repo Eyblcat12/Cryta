@@ -1440,9 +1440,9 @@ if(require.main===module)(async()=>{
     }));
     await test(browser,'Access dirty state survives navigation cancellation',()=>withFixture(browser,'ADMIN',async({page})=>{
       await page.goto(origin+'/users/access');await page.getByLabel('Người dùng',{exact:true}).selectOption('person-1');await page.getByLabel('Vai trò',{exact:true}).selectOption('APPROVER');
-      await page.getByRole('link',{name:'Chính sách',exact:true}).click();await page.getByRole('alertdialog').getByRole('button',{name:'Ở lại',exact:true}).click();
+      await page.getByRole('link',{name:'Thông báo',exact:true}).click();await page.getByRole('alertdialog').getByRole('button',{name:'Ở lại',exact:true}).click();
       assert.equal(await page.getByLabel('Vai trò',{exact:true}).inputValue(),'APPROVER');assert.match(page.url(),/\/users\/access$/);
-      await page.getByRole('link',{name:'Chính sách',exact:true}).click();await page.getByRole('alertdialog').getByRole('button',{name:'Bỏ thay đổi'}).click();await visible(page,'Chính sách mật mã');
+      await page.getByRole('link',{name:'Thông báo',exact:true}).click();await page.getByRole('alertdialog').getByRole('button',{name:'Bỏ thay đổi'}).click();await visible(page,'Thông báo');
     }));
     await test(browser,'Back restores list scroll after asynchronous rows load',()=>withFixture(browser,'USER',async({page,state})=>{
       await page.goto(origin+'/assets?page=2');await page.getByRole('button',{name:'ASSET-0030',exact:true}).waitFor();

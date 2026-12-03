@@ -216,9 +216,11 @@ function AuditEventDialog({ id, close }: { id: string; close: () => void }) {
           </section>
           <section className="audit-event-section"><h3>Đối tượng liên quan</h3>
             {event.entityId && <p className="audit-entity-id">{event.entityId}</p>}
-            {related ? <Link to={related.kind === 'USER' ? `/users?userId=${encodeURIComponent(related.id)}` : `/assets/${encodeURIComponent(related.id)}`}>
-              {related.kind === 'USER' ? 'Mở tài khoản liên quan' : 'Mở tài sản liên quan'}</Link>
-              : <p>Đối tượng không còn khả dụng trong phạm vi hiện tại.</p>}
+            {related?.kind === 'ASSET'
+              ? <Link to={`/assets/${encodeURIComponent(related.id)}`}>Mở tài sản liên quan</Link>
+              : <p>{related?.kind === 'USER'
+                ? 'Dùng mã tài khoản để đối chiếu với quản trị hệ thống.'
+                : 'Đối tượng không còn khả dụng trong phạm vi hiện tại.'}</p>}
           </section>
         </>}
       </div>

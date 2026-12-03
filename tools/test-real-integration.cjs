@@ -240,7 +240,7 @@ async function main() {
   await test('M API: Admin cannot create business requests or remove own access', async () => {
     expectStatus(await call('POST', '/requests', { type: 'CREATE', policyVersionId: policy.id, reason: 'Integration forbidden admin request' }, admin.accessToken), 403, 'ROLE_FORBIDDEN');
     expectStatus(await call('PATCH', `/users/${admin.user.id}/status`, { status: 'INACTIVE' }, admin.accessToken), 409, 'CANNOT_DISABLE_SELF');
-    expectStatus(await call('PUT', `/users/${admin.user.id}/access`, { roles: ['USER'], approverDepartmentIds: [] }, admin.accessToken), 409, 'CANNOT_REMOVE_OWN_ADMIN');
+    expectStatus(await call('PUT', `/users/${admin.user.id}/access`, { roles: ['USER'], approverDepartmentIds: [] }, admin.accessToken), 409, 'LAST_ACTIVE_ADMIN');
   });
   await test('M API/DB: invalid role/scope assignments roll back user creation', async () => {
     const combinations = [
@@ -424,7 +424,9 @@ async function main() {
     assert.equal((await list({ ...scope, to: from })).total, 0);
     assert.equal((await list({ ...scope, from: to })).total, 0);
     assert.equal((await list({ ...scope, type: 'REVOKE' })).total, 0);
-    assert.deepEqual((await list({ departmentId: foreign.departmentId, emergency: 'true', from, to }, admin)).items.map(row => row.id), [foreign.id]);
+    const foreignFilters = { departmentId: foreign.departmentId, emergency: 'true', from, to };
+    assert.deepEqual((await list(foreignFilters, ciso)).items.map(row => row.id), [foreign.id]);
+    assert.equal((await list(foreignFilters, admin)).total, 0);
     const report = expectStatus(await call('POST', '/reports/preview', {
       dataset: 'REQUESTS', filters: { ...selected, search, status: 'PENDING' },
     }, approver.accessToken), 200);
@@ -749,7 +751,7 @@ async function main() {
   await test('T28: reconciliation commits one evidenced decision and rolls back on audit failure', async () => {
     const accepted = randomUUID(), unsent = randomUUID(), fault = randomUUID();
     const ids = [accepted, unsent, fault].map(id => `'${id}'`).join(',');
-    const secondAdmin = await login('ciso@congty.com');
+    const secondAdmin = await createUser(['ADMIN']);
     const pathFor = id => `/notifications/delivery-issues/${id}`;
     const resolve = (id, body, actor = admin) => call('POST', `${pathFor(id)}/reconcile`, body, actor.accessToken);
     const acceptedAt = new Date(Date.now() - 60_000).toISOString();
@@ -761,6 +763,7 @@ async function main() {
       FROM unnest(ARRAY[${ids}]::text[]) AS test(id);`);
     try {
       expectStatus(await resolve(accepted, acceptedDto, approver), 403, 'ADMIN_REQUIRED');
+      expectStatus(await resolve(accepted, acceptedDto, ciso), 403, 'ADMIN_REQUIRED');
       expectStatus(await resolve(accepted, { ...acceptedDto, attemptCount: 1 }), 409, 'EMAIL_DELIVERY_CHANGED');
       expectStatus(await resolve(accepted, { ...acceptedDto, acceptedAt: '2020-01-01T00:00:00Z' }), 400, 'EMAIL_ACCEPTANCE_TIME_INVALID');
       expectStatus(await resolve(accepted, { ...acceptedDto, acceptedAt: undefined }), 400, 'EMAIL_ACCEPTANCE_TIME_INVALID');
@@ -800,12 +803,13 @@ async function main() {
       return { concurrentAdmins: 2, confirmedAuditEvents: 2, rollbackOnAuditFailure: true, queuedForRetry: 0 };
     } finally {
       sql(`DELETE FROM notifications WHERE id IN (${ids});`);
+      expectStatus(await call('PATCH', `/users/${secondAdmin.user.id}/status`, { status: 'INACTIVE' }, admin.accessToken), 200);
     }
   });
   await test('T28: email retry requires matching evidence and queues exactly one audited action', async () => {
     const [eligible, exhausted, missingEvidence, auditFault] = Array.from({ length: 4 }, () => randomUUID());
     const ids = [eligible, exhausted, missingEvidence, auditFault].map(id => `'${id}'`).join(',');
-    const secondAdmin = await login('ciso@congty.com');
+    const secondAdmin = await createUser(['ADMIN']);
     const delivery = id => `/notifications/delivery-issues/${id}`;
     const reference = 'SMTP-T28-RETRY';
     const proof = { attemptCount: 2, evidenceReference: reference };
@@ -854,7 +858,10 @@ async function main() {
       finally { sql('DROP TRIGGER t28_reject_email_retry_audit ON audit_logs; DROP FUNCTION t28_reject_email_retry_audit();'); }
       assert.equal((await detail(auditFault)).status, 'FAILED');
       return { concurrentAdmins: 2, schedules: 1, attemptCountUnchanged: true, rollbackOnAuditFailure: true, requiresMatchingEvidence: true };
-    } finally { sql(`DELETE FROM notifications WHERE id IN (${ids});`); }
+    } finally {
+      sql(`DELETE FROM notifications WHERE id IN (${ids});`);
+      expectStatus(await call('PATCH', `/users/${secondAdmin.user.id}/status`, { status: 'INACTIVE' }, admin.accessToken), 200);
+    }
   });
   for (const [width, theme] of [[1440, 'light'], [390, 'dark']]) {
     await test(`T28 UI: email delivery detail and evidence on ${width}px ${theme}`, async () => {
@@ -1048,10 +1055,19 @@ async function main() {
         await dialog.waitFor({ state: 'hidden' });
         await page.waitForFunction(element => document.activeElement === element, await trigger.elementHandle());
         await trigger.click();
-        await dialog.getByRole('link', { name: 'Mở tài khoản liên quan' }).click();
-        await page.waitForURL(url => url.pathname === '/users' && url.searchParams.get('userId') === user.id);
-        await page.getByText(user.email, { exact: true }).waitFor();
-        assert.equal(await page.getByRole('table').locator('tbody tr').count(), 1);
+        assert.equal(await dialog.locator('a[href^="/users"]').count(), 0);
+        assert.ok(await dialog.getByText('Dùng mã tài khoản để đối chiếu với quản trị hệ thống.', { exact: true }).isVisible());
+        assert.ok(await dialog.getByText(user.id, { exact: true }).isVisible());
+        if (width === 1440) {
+          const directory = await newPage({ width, height: 900 });
+          try {
+            await directory.page.goto(new URL('/users?userId=' + encodeURIComponent(user.id), origin).href);
+            await uiLogin(directory.page, admin.user.email);
+            await directory.page.getByRole('table').getByText(user.email, { exact: true }).waitFor();
+            assert.equal(await directory.page.getByRole('table').locator('tbody tr').count(), 1);
+            assert.deepEqual(directory.errors, []);
+          } finally { await directory.context.close(); }
+        }
         assert.deepEqual(errors, []);
       } finally { await context.close(); }
     }
