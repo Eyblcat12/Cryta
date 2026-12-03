@@ -788,11 +788,30 @@ async function main(options){
        baselineBuffers: buffers(baseline[index]), indexedBuffers: buffers(indexed[index]) })) };
   });
   await test('Two Admin actors concurrently disabling each other preserve one active Admin under restricted grants',async()=>{
-   await api('PUT',`/users/${newUser.id}/access`,{roles:['ADMIN'],approverDepartmentIds:[]},sessions.admin,200);
-   const other=await login(newUser.email,'ChangedRuntime@12345');const count=async()=>Number((await sql("SELECT count(*)::int AS n FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE r.code='ADMIN' AND u.status='ACTIVE'")).rows[0].n);
-   assert.equal(await count(),2);
-   const responses=await Promise.all([api('PATCH',`/users/${other.user.id}/status`,{status:'INACTIVE'},sessions.admin),api('PATCH',`/users/${sessions.admin.user.id}/status`,{status:'INACTIVE'},other)]);
-   const statuses=responses.map(r=>r.status).sort();assert.equal(statuses[0],200);assert([401,409].includes(statuses[1]));assert.equal(await count(),1);return{statuses,activeAdmins:await count()};
+   const originalAdmin=sessions.admin;
+   const originalId=originalAdmin.user.id;
+   await api('PUT',`/users/${newUser.id}/access`,{roles:['ADMIN'],approverDepartmentIds:[]},originalAdmin,200);
+   const other=await login(newUser.email,'ChangedRuntime@12345');
+   const count=async()=>Number((await sql("SELECT count(*)::int AS n FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE r.code='ADMIN' AND u.status='ACTIVE'")).rows[0].n);
+   let statuses;
+   try {
+    assert.equal(await count(),2);
+    const responses=await Promise.all([
+     api('PATCH',`/users/${other.user.id}/status`,{status:'INACTIVE'},originalAdmin),
+     api('PATCH',`/users/${originalId}/status`,{status:'INACTIVE'},other),
+    ]);
+    statuses=responses.map(r=>r.status).sort();
+    assert.equal(statuses[0],200);assert([401,409].includes(statuses[1]));assert.equal(await count(),1);
+   } finally {
+    const primary=(await sql('SELECT status FROM users WHERE id=$1',[originalId])).rows[0];
+    if(primary.status!=='ACTIVE'){
+     await api('PATCH',`/users/${originalId}/status`,{status:'ACTIVE'},other,200);
+    }
+    sessions.admin=await login(originalAdmin.user.email);
+    await api('PUT',`/users/${other.user.id}/access`,{roles:['USER'],approverDepartmentIds:[]},sessions.admin,200);
+    await api('PATCH',`/users/${other.user.id}/status`,{status:'ACTIVE'},sessions.admin,200);
+   }
+   return{statuses,activeAdmins:await count(),seedAdminRestored:true};
   });
   await test('Runtime database password rotation rejects old new-connections and permits a restarted API with the new secret',async()=>{
    await executeFormatted('ALTER ROLE %I PASSWORD %L',[roles.runtime,passwords.rotated]);
