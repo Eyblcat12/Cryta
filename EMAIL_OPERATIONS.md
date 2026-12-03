@@ -18,7 +18,7 @@ Chỉ Security Admin đang hoạt động được dùng `POST /api/v1/notificat
 
 Chỉ `EMAIL_TEST_ACCEPTED` xác nhận SMTP chấp nhận đúng người nhận. `EMAIL_TEST_REJECTED` là từ chối có bằng chứng. `EMAIL_TEST_OUTCOME_UNKNOWN` hoặc `SMTP_TEST_ACKNOWLEDGEMENT_FAILED` cần kiểm tra hộp thư, Message-ID và audit trước khi gửi lại; hệ thống không tự thử lại. Lượt đã giữ vẫn được tính khi SMTP từ chối hoặc kết quả chưa rõ. Không lấy việc hết cửa sổ giới hạn tần suất làm bằng chứng thư trước chưa gửi.
 
-Audit không lưu địa chỉ nhận đầy đủ, chỉ domain, operation ID và correlation. Runtime không được sửa/xóa audit, nên cửa sổ giới hạn không phụ thuộc bộ nhớ API. Chính sách retention cần giữ ít nhất cửa sổ một phút đang dùng; cấu hình lưu trữ dài hạn còn thuộc T22. [Bằng chứng và các kiểm còn chờ](T28_EMAIL_TEST_OPERATIONS_2026-11-06.md).
+Audit không lưu địa chỉ nhận đầy đủ, chỉ domain, operation ID và correlation. Runtime không được sửa/xóa audit, nên cửa sổ giới hạn không phụ thuộc bộ nhớ API. Chính sách retention cần giữ ít nhất cửa sổ một phút đang dùng; cấu hình lưu trữ dài hạn còn thuộc T22. [Bằng chứng và các kiểm còn chờ](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T28_EMAIL_TEST_OPERATIONS_2026-11-06.md).
 
 ## Nội dung và liên kết
 
@@ -32,7 +32,7 @@ Trước khi gửi thư yêu cầu mới, worker kiểm lại tài khoản, đơ
 
 Mẫu mời và đặt lại mật khẩu dùng link riêng có hạn dùng. Xem mục Email mời và phục hồi tài khoản để bật luồng T07.
 
-`node tools/test-real-email-delivery.cjs <report-stack-test.json>` kiểm DB/worker và SMTP loopback trong DB riêng. `node tools/preview-email-templates.cjs <report-email.json> <node_modules-co-playwright>` tạo HTML/plain-text và ảnh desktop/mobile bằng dữ liệu giả. Đây không thay bằng chứng Inbox, Spam, email client thật hoặc nghiệm thu T25. [Bằng chứng T24](T24_EMAIL_TEMPLATES_2026-11-06.md).
+`node tools/test-real-email-delivery.cjs <report-stack-test.json>` kiểm DB/worker và SMTP loopback trong DB riêng. `node tools/preview-email-templates.cjs <report-email.json> <node_modules-co-playwright>` tạo HTML/plain-text và ảnh desktop/mobile bằng dữ liệu giả. Đây không thay bằng chứng Inbox, Spam, email client thật hoặc nghiệm thu T25. [Bằng chứng T24](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T24_EMAIL_TEMPLATES_2026-11-06.md).
 
 ## Trạng thái và xử lý sự cố
 

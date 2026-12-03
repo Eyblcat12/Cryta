@@ -53,7 +53,7 @@ Trong cùng một trình duyệt, đăng xuất trước khi đổi tài khoản
 
 ## Đọc bằng chứng kiểm thử
 
-Các con số kiểm thử được gắn với commit và môi trường. Trong GitHub Actions, mở lượt chạy của commit cần kiểm để xem năm job và các artifact. Bộ kiểm gồm build/lint, secret scan, unit, SMTP loopback, PostgreSQL, trình duyệt và quét image. Tài liệu CI giữ riêng lịch sử từng lượt. [Bằng chứng CI](CI_REMOTE_2026-11-07.md).
+Các con số kiểm thử được gắn với commit và môi trường. Trong GitHub Actions, mở lượt chạy của commit cần kiểm để xem năm job và các artifact. Bộ kiểm gồm build/lint, secret scan, unit, SMTP loopback, PostgreSQL, trình duyệt và quét image. Tài liệu CI giữ riêng lịch sử từng lượt. [Bằng chứng CI](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/docs/CI_REMOTE_2026-11-07.md).
 
 [Bản ghi đã đối chiếu của ứng dụng `8bc9f71`](evidence/ci-8bc9f71.json) chứa checksum artifact, SHA head/merge, 18/18 ca nháp, 66/66 ca Chromium qua PostgreSQL, 197/197 ca UI fixture và kết quả quét hai image. Hai revision có cùng cây mã nguồn và đều chạy đủ năm job.
 

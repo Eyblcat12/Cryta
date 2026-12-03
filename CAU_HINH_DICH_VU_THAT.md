@@ -1,6 +1,6 @@
 # Cấu hình dịch vụ thật và phần còn chờ
 
-Ngày 05/10/2026, chủ dự án xác nhận chưa chọn provider mật mã, SMTP và môi trường triển khai. Công việc cục bộ tiếp tục theo [kế hoạch T01–T54/X01–X06](KE_HOACH_HOAN_THIEN_DU_AN.md), ưu tiên T30. Các kết quả dùng MOCK hoặc HTTP fixture chỉ xác nhận phạm vi mô phỏng tương ứng.
+Ngày 05/10/2026, chủ dự án xác nhận chưa chọn provider mật mã, SMTP và môi trường triển khai. Công việc cục bộ tiếp tục theo [kế hoạch T01–T54/X01–X06](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/KE_HOACH_HOAN_THIEN_DU_AN.md), ưu tiên T30. Các kết quả dùng MOCK hoặc HTTP fixture chỉ xác nhận phạm vi mô phỏng tương ứng.
 
 | Mục | Cấu hình đã có trong dự án | Thông tin cần bổ sung để thử thật |
 | --- | --- | --- |
