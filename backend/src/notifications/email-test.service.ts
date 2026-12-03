@@ -13,7 +13,7 @@ export class EmailTestService {
   constructor(@Inject(DATABASE_POOL) private readonly pool: Pool, private readonly email: EmailWorkerService) {}
 
   async send(user: AuthUser, recipient: string) {
-    if (!user.roles.includes('ADMIN')) throw new ForbiddenException({ code: 'ADMIN_REQUIRED', message: 'Chỉ Security Admin được gửi email kiểm tra.' });
+    if (!user.roles.includes('ADMIN')) throw new ForbiddenException({ code: 'ADMIN_REQUIRED', message: 'Chỉ System Admin được gửi email kiểm tra.' });
     if (typeof recipient !== 'string' || recipient.length > 254 || !isEmail(recipient))
       throw new BadRequestException({ code: 'INVALID_EMAIL', message: 'Địa chỉ nhận email không hợp lệ.' });
     this.email.assertTestReady();

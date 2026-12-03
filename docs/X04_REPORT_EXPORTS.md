@@ -8,9 +8,9 @@ Nút **Xuất báo cáo** nằm trên danh sách Tài sản, Yêu cầu hoặc A
 
 | Báo cáo | Phạm vi | Cột dự kiến |
 | --- | --- | --- |
-| Tài sản | Chủ sở hữu, Approver đúng phạm vi, Security Admin | Mã, loại, đơn vị, trạng thái, ngày hiệu lực và hết hạn |
-| Yêu cầu | Người tạo, Approver đúng phạm vi, Security Admin | Mã, loại, đơn vị, trạng thái, mức khẩn, thời điểm gửi và hoàn tất |
-| Audit Log | Security Admin | Mã sự kiện, hành động, loại đối tượng, kết quả và thời điểm |
+| Tài sản | Chủ sở hữu, Approver đúng phạm vi, CISO | Mã, loại, đơn vị, trạng thái, ngày hiệu lực và hết hạn |
+| Yêu cầu | Người tạo, Approver đúng phạm vi, CISO | Mã, loại, đơn vị, trạng thái, mức khẩn, thời điểm gửi và hoàn tất |
+| Audit Log | CISO | Mã sự kiện, hành động, loại đối tượng, kết quả và thời điểm |
 
 Mẫu dùng giới hạn 10.000 dòng CSV, 1.000 dòng PDF và thời hạn tải một giờ sau khi tệp sẵn sàng. Múi giờ lấy từ cấu hình ứng dụng. Hệ thống đề nghị thu hẹp bộ lọc khi vượt giới hạn và giữ nguyên bộ lọc lúc người dùng tạo tác vụ. Quyền và phạm vi được xác minh ở máy chủ lúc tạo, lúc xử lý và lúc tải.
 

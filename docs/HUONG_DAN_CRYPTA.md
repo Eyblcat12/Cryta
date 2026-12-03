@@ -10,7 +10,8 @@
 | --- | --- | --- |
 | User | `dev.nguyen@congty.com` | Lưu nháp, gửi yêu cầu và xem tài sản cá nhân |
 | Approver | `it.manager@congty.com` | Xử lý yêu cầu của đơn vị được giao và xem lịch sử tài sản |
-| Security Admin | `admin@congty.com` | Quản lý tài khoản, đơn vị, chính sách và đối soát |
+| CISO | `ciso@congty.com` | Chính sách, thu hồi khẩn cấp, tài sản toàn hệ thống và Audit Log |
+| System Admin | `admin@congty.com` | Tài khoản, đơn vị, RBAC và vận hành kỹ thuật |
 
 Bản mặc định dùng dữ liệu seed, provider `MOCK` và tắt SMTP. Dùng dữ liệu giả trong toàn bộ buổi thử. Cửa sổ khởi động tạo `.env` chứa secret riêng cho máy khi tệp chưa tồn tại. [Khởi động và cấu hình local](../README.md)
 
@@ -25,9 +26,9 @@ Khi bị từ chối, mở chi tiết để đọc tên người duyệt, thời
 
 ![Chi tiết yêu cầu từ chối với người duyệt, lý do và thời điểm](images/user-request.png)
 
-Vào **Thông báo** để xem kết quả và cảnh báo tài sản. Cảnh báo sắp hết hạn và đã hết hạn gửi cho chủ sở hữu, Approver đúng phạm vi và Security Admin đủ điều kiện. Email phụ thuộc cấu hình SMTP. Quyền xem khi mở liên kết được kiểm tra lại theo phiên hiện tại. [Bằng chứng kiểm thử cảnh báo](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T27_HARDENING_2026-11-06.md)
+Vào **Thông báo** để xem kết quả và cảnh báo tài sản. Cảnh báo sắp hết hạn và đã hết hạn gửi cho chủ sở hữu, Approver đúng phạm vi và CISO đủ điều kiện. Email phụ thuộc cấu hình SMTP. Quyền xem khi mở liên kết được kiểm tra lại theo phiên hiện tại. [Bằng chứng kiểm thử cảnh báo](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T27_HARDENING_2026-11-06.md)
 
-Nếu thấy **Quên mật khẩu?**, nhập email và mở liên kết trong hộp thư để đặt mật khẩu mới. Màn hình tiếp nhận có cùng phản hồi với email hợp lệ về định dạng. Link đã dùng hoặc hết hạn cần yêu cầu mới. Khi luồng email chưa bật, liên hệ Security Admin. [Vòng đời lời mời và đặt lại mật khẩu](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T07_ACCOUNT_ACTIONS_2026-11-06.md)
+Nếu thấy **Quên mật khẩu?**, nhập email và mở liên kết trong hộp thư để đặt mật khẩu mới. Màn hình tiếp nhận có cùng phản hồi với email hợp lệ về định dạng. Link đã dùng hoặc hết hạn cần yêu cầu mới. Khi luồng email chưa bật, liên hệ System Admin. [Vòng đời lời mời và đặt lại mật khẩu](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T07_ACCOUNT_ACTIONS_2026-11-06.md)
 
 ## Approver
 
@@ -37,14 +38,14 @@ Nếu thấy **Quên mật khẩu?**, nhập email và mở liên kết trong h�
 
 ![Danh mục tài sản trong phạm vi của Approver](images/approver-assets.png)
 
-## Security Admin
+## System Admin và CISO
 
 | Việc cần làm | Màn hình và cách thực hiện |
 | --- | --- |
 | Thêm hoặc mời tài khoản | Mở **Người dùng & vai trò**, tab **Tài khoản**. Khi bật `ACCOUNT_ACTIONS_ENABLED=true` và đã cấu hình SMTP, chọn **Mời tài khoản** để gửi link kích hoạt. Khi tắt, chọn **Thêm người dùng** và cấp mật khẩu tạm qua kênh riêng. |
 | Sửa đơn vị hoặc quyền | Dùng tab **Đơn vị** để quản lý tổ chức, và **Mở phân quyền** để quản lý vai trò và đơn vị Approver phụ trách. Khi chuyển tài khoản, đọc xác nhận thu hồi phiên và kiểm tra phạm vi sau khi chuyển. Lịch sử cũ vẫn gắn với đơn vị tại thời điểm phát sinh. |
-| Quản lý policy | Trong **Chính sách**, tạo policy, phát hành phiên bản, so sánh hai bản trong **Lịch sử** hoặc xác nhận **Ngừng áp dụng**. Phiên bản mới có hiệu lực ngay với yêu cầu tiếp theo. Yêu cầu đã gửi và tài sản đã cấp giữ phiên bản đã gắn. |
-| Tra sự kiện | Mở **Audit Log**. Dùng mã yêu cầu nghiệp vụ để lần theo vòng đời, hoặc dùng mã `req_…` để đối chiếu một lần gọi API. |
+| CISO quản lý policy | Trong **Chính sách**, tạo policy, phát hành phiên bản, so sánh hai bản trong **Lịch sử** hoặc xác nhận **Ngừng áp dụng**. Phiên bản mới có hiệu lực ngay với yêu cầu tiếp theo. Yêu cầu đã gửi và tài sản đã cấp giữ phiên bản đã gắn. |
+| CISO tra sự kiện | Mở **Audit Log**. Dùng mã yêu cầu nghiệp vụ để lần theo vòng đời, hoặc dùng mã `req_…` để đối chiếu một lần gọi API. |
 | Kiểm tra email | Mở **Vận hành email**, chọn **Gửi thử**, nhập hộp thư thử đã được chỉ định và kiểm tra nhận thư. Với lỗi mơ hồ, đối chiếu `Message-ID` theo runbook trước khi thực hiện bước tiếp. |
 
 ### Xử lý yêu cầu cần đối soát
@@ -116,4 +117,4 @@ Khi gửi log cho người hỗ trợ, lấy đoạn quanh thời điểm lỗi 
 
 ## Lượt đọc thử để nghiệm thu
 
-Người mới mở tài liệu trên máy có Docker, chạy bản mẫu, lưu và gửi một yêu cầu với User, duyệt bằng Approver, rồi mở tài sản và audit bằng Security Admin. Cuối buổi kiểm tra readiness, trích một dòng log đã che thông tin và dừng stack. Ghi bước, kết quả và câu hỏi phát sinh để sửa tài liệu. Buổi thử SMTP và provider dùng môi trường thử riêng khi đã có dịch vụ tương ứng. [Kịch bản nghiệm thu 12 luồng](NGHIEM_THU_UAT.md)
+Người mới mở tài liệu trên máy có Docker, chạy bản mẫu, lưu và gửi một yêu cầu với User, duyệt bằng Approver, rồi mở tài sản và audit bằng CISO, rồi kiểm tài khoản bằng System Admin. Cuối buổi kiểm tra readiness, trích một dòng log đã che thông tin và dừng stack. Ghi bước, kết quả và câu hỏi phát sinh để sửa tài liệu. Buổi thử SMTP và provider dùng môi trường thử riêng khi đã có dịch vụ tương ứng. [Kịch bản nghiệm thu 12 luồng](NGHIEM_THU_UAT.md)

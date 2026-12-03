@@ -1,10 +1,10 @@
 <mxfile host="app.diagrams.net">
-  <diagram id="crypta-schema-027" name="Schema hiện hành 027">
+  <diagram id="crypta-schema-028" name="Schema hiện hành 028">
     <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="2700" pageHeight="2814" guides="1" connect="1" arrows="1" fold="1" pageScale="1">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="title-027" parent="1" vertex="1" value="Crypta · schema 027 · 28 bảng · 40 khóa ngoại · nguồn PostgreSQL 17" style="text;html=0;align=left;fontSize=22;fontStyle=1;strokeColor=none;fillColor=none;">
+        <mxCell id="title-028" parent="1" vertex="1" value="Crypta · schema 028 · 28 bảng · 40 khóa ngoại · nguồn PostgreSQL 17" style="text;html=0;align=left;fontSize=22;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry x="30" y="15" width="2400" height="35" as="geometry" />
         </mxCell>
         <mxCell id="table-departments" parent="1" vertex="1" value="&lt;b&gt;departments&lt;/b&gt;&lt;br&gt;&lt;br&gt;id · uuid PK&lt;br&gt;code · character varying(50)&lt;br&gt;name · character varying(255)&lt;br&gt;is_active · boolean&lt;br&gt;created_at · timestamp with time zone&lt;br&gt;updated_at · timestamp with time zone&lt;br&gt;version · integer" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=12;fillColor=#f7faff;strokeColor=#6b84a5;">
@@ -67,8 +67,8 @@
         <mxCell id="table-certificates" parent="1" vertex="1" value="&lt;b&gt;certificates&lt;/b&gt;&lt;br&gt;&lt;br&gt;asset_id · uuid PK,FK&lt;br&gt;serial_number · character varying(100)&lt;br&gt;subject_dn · character varying(500)&lt;br&gt;issuer_dn · character varying(500)&lt;br&gt;fingerprint · character varying(255)&lt;br&gt;public_key_asset_id · uuid FK nullable" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=12;fillColor=#f7faff;strokeColor=#6b84a5;">
           <mxGeometry x="2150" y="1488" width="500" height="202" as="geometry" />
         </mxCell>
-        <mxCell id="table-requests" parent="1" vertex="1" value="&lt;b&gt;requests&lt;/b&gt;&lt;br&gt;&lt;br&gt;id · uuid PK&lt;br&gt;request_type · character varying(30)&lt;br&gt;creator_id · uuid FK&lt;br&gt;department_id · uuid FK&lt;br&gt;policy_version_id · uuid FK nullable&lt;br&gt;target_asset_id · uuid FK nullable&lt;br&gt;result_asset_id · uuid FK nullable&lt;br&gt;status · character varying(30)&lt;br&gt;reason · text&lt;br&gt;emergency · boolean&lt;br&gt;requested_parameters · jsonb&lt;br&gt;version · integer&lt;br&gt;submitted_at · timestamp with time zone  nullable&lt;br&gt;completed_at · timestamp with time zone  nullable&lt;br&gt;updated_at · timestamp with time zone&lt;br&gt;cancellation_reason · text  nullable" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=12;fillColor=#f7faff;strokeColor=#6b84a5;">
-          <mxGeometry x="30" y="1990" width="500" height="422" as="geometry" />
+        <mxCell id="table-requests" parent="1" vertex="1" value="&lt;b&gt;requests&lt;/b&gt;&lt;br&gt;&lt;br&gt;id · uuid PK&lt;br&gt;request_type · character varying(30)&lt;br&gt;creator_id · uuid FK&lt;br&gt;department_id · uuid FK&lt;br&gt;policy_version_id · uuid FK nullable&lt;br&gt;target_asset_id · uuid FK nullable&lt;br&gt;result_asset_id · uuid FK nullable&lt;br&gt;status · character varying(30)&lt;br&gt;reason · text&lt;br&gt;emergency · boolean&lt;br&gt;emergency_revocation · boolean&lt;br&gt;requested_parameters · jsonb&lt;br&gt;version · integer&lt;br&gt;submitted_at · timestamp with time zone  nullable&lt;br&gt;completed_at · timestamp with time zone  nullable&lt;br&gt;updated_at · timestamp with time zone&lt;br&gt;cancellation_reason · text  nullable" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=12;fillColor=#f7faff;strokeColor=#6b84a5;">
+          <mxGeometry x="30" y="1990" width="500" height="444" as="geometry" />
         </mxCell>
         <mxCell id="table-request_decisions" parent="1" vertex="1" value="&lt;b&gt;request_decisions&lt;/b&gt;&lt;br&gt;&lt;br&gt;id · uuid PK&lt;br&gt;request_id · uuid FK&lt;br&gt;approver_id · uuid FK&lt;br&gt;decision · character varying(30)&lt;br&gt;comment · text  nullable&lt;br&gt;decided_at · timestamp with time zone&lt;br&gt;approval_level · smallint" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=12;fillColor=#f7faff;strokeColor=#6b84a5;">
           <mxGeometry x="560" y="1990" width="500" height="224" as="geometry" />
@@ -91,124 +91,124 @@
         <mxCell id="table-email_worker_status" parent="1" vertex="1" value="&lt;b&gt;email_worker_status&lt;/b&gt;&lt;br&gt;&lt;br&gt;singleton · boolean PK&lt;br&gt;initialized_at · timestamp with time zone&lt;br&gt;last_poll_at · timestamp with time zone  nullable&lt;br&gt;last_poll_succeeded · boolean  nullable" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=12;fillColor=#f7faff;strokeColor=#6b84a5;">
           <mxGeometry x="1090" y="2514" width="500" height="158" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-0" parent="1" edge="1" source="table-account_actions" target="table-users" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-0" parent="1" edge="1" source="table-account_actions" target="table-users" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-1" parent="1" edge="1" source="table-approver_scopes" target="table-users" value="assigned_by" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-1" parent="1" edge="1" source="table-approver_scopes" target="table-users" value="assigned_by" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-2" parent="1" edge="1" source="table-approver_scopes" target="table-departments" value="department_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-2" parent="1" edge="1" source="table-approver_scopes" target="table-departments" value="department_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-3" parent="1" edge="1" source="table-approver_scopes" target="table-users" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-3" parent="1" edge="1" source="table-approver_scopes" target="table-users" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-4" parent="1" edge="1" source="table-audit_logs" target="table-users" value="actor_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-4" parent="1" edge="1" source="table-audit_logs" target="table-users" value="actor_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-5" parent="1" edge="1" source="table-audit_logs" target="table-requests" value="request_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-5" parent="1" edge="1" source="table-audit_logs" target="table-requests" value="request_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-6" parent="1" edge="1" source="table-auth_mfa" target="table-users" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-6" parent="1" edge="1" source="table-auth_mfa" target="table-users" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-7" parent="1" edge="1" source="table-auth_mfa_challenges" target="table-auth_oidc_sessions" value="oidc_session_id, user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-7" parent="1" edge="1" source="table-auth_mfa_challenges" target="table-auth_oidc_sessions" value="oidc_session_id, user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-8" parent="1" edge="1" source="table-auth_mfa_challenges" target="table-users" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-8" parent="1" edge="1" source="table-auth_mfa_challenges" target="table-users" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-9" parent="1" edge="1" source="table-auth_oidc_links" target="table-users" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-9" parent="1" edge="1" source="table-auth_oidc_links" target="table-users" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-10" parent="1" edge="1" source="table-auth_oidc_sessions" target="table-auth_oidc_links" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-10" parent="1" edge="1" source="table-auth_oidc_sessions" target="table-auth_oidc_links" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-11" parent="1" edge="1" source="table-auth_sessions" target="table-auth_oidc_sessions" value="oidc_session_id, user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-11" parent="1" edge="1" source="table-auth_sessions" target="table-auth_oidc_sessions" value="oidc_session_id, user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-12" parent="1" edge="1" source="table-auth_sessions" target="table-auth_sessions" value="replaced_by" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-12" parent="1" edge="1" source="table-auth_sessions" target="table-auth_sessions" value="replaced_by" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-13" parent="1" edge="1" source="table-auth_sessions" target="table-users" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-13" parent="1" edge="1" source="table-auth_sessions" target="table-users" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-14" parent="1" edge="1" source="table-certificates" target="table-crypto_assets" value="asset_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-14" parent="1" edge="1" source="table-certificates" target="table-crypto_assets" value="asset_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-15" parent="1" edge="1" source="table-certificates" target="table-crypto_assets" value="public_key_asset_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-15" parent="1" edge="1" source="table-certificates" target="table-crypto_assets" value="public_key_asset_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-16" parent="1" edge="1" source="table-crypto_assets" target="table-departments" value="department_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-16" parent="1" edge="1" source="table-crypto_assets" target="table-departments" value="department_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-17" parent="1" edge="1" source="table-crypto_assets" target="table-users" value="owner_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-17" parent="1" edge="1" source="table-crypto_assets" target="table-users" value="owner_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-18" parent="1" edge="1" source="table-crypto_assets" target="table-policy_versions" value="policy_version_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-18" parent="1" edge="1" source="table-crypto_assets" target="table-policy_versions" value="policy_version_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-19" parent="1" edge="1" source="table-crypto_assets" target="table-crypto_assets" value="replaces_asset_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-19" parent="1" edge="1" source="table-crypto_assets" target="table-crypto_assets" value="replaces_asset_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-20" parent="1" edge="1" source="table-cryptographic_keys" target="table-crypto_assets" value="asset_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-20" parent="1" edge="1" source="table-cryptographic_keys" target="table-crypto_assets" value="asset_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-21" parent="1" edge="1" source="table-notifications" target="table-account_actions" value="account_action_id, recipient_id, type" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-21" parent="1" edge="1" source="table-notifications" target="table-account_actions" value="account_action_id, recipient_id, type" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-22" parent="1" edge="1" source="table-notifications" target="table-crypto_assets" value="asset_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-22" parent="1" edge="1" source="table-notifications" target="table-crypto_assets" value="asset_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-23" parent="1" edge="1" source="table-notifications" target="table-users" value="recipient_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-23" parent="1" edge="1" source="table-notifications" target="table-users" value="recipient_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-24" parent="1" edge="1" source="table-notifications" target="table-requests" value="request_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-24" parent="1" edge="1" source="table-notifications" target="table-requests" value="request_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-25" parent="1" edge="1" source="table-policy_versions" target="table-users" value="changed_by" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-25" parent="1" edge="1" source="table-policy_versions" target="table-users" value="changed_by" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-26" parent="1" edge="1" source="table-policy_versions" target="table-policies" value="policy_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-26" parent="1" edge="1" source="table-policy_versions" target="table-policies" value="policy_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-27" parent="1" edge="1" source="table-provider_operations" target="table-requests" value="request_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-27" parent="1" edge="1" source="table-provider_operations" target="table-requests" value="request_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-28" parent="1" edge="1" source="table-report_exports" target="table-users" value="requester_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-28" parent="1" edge="1" source="table-report_exports" target="table-users" value="requester_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-29" parent="1" edge="1" source="table-request_decisions" target="table-users" value="approver_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-29" parent="1" edge="1" source="table-request_decisions" target="table-users" value="approver_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-30" parent="1" edge="1" source="table-request_decisions" target="table-requests" value="request_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-30" parent="1" edge="1" source="table-request_decisions" target="table-requests" value="request_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-31" parent="1" edge="1" source="table-requests" target="table-users" value="creator_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-31" parent="1" edge="1" source="table-requests" target="table-users" value="creator_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-32" parent="1" edge="1" source="table-requests" target="table-departments" value="department_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-32" parent="1" edge="1" source="table-requests" target="table-departments" value="department_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-33" parent="1" edge="1" source="table-requests" target="table-policy_versions" value="policy_version_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-33" parent="1" edge="1" source="table-requests" target="table-policy_versions" value="policy_version_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-34" parent="1" edge="1" source="table-requests" target="table-crypto_assets" value="result_asset_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-34" parent="1" edge="1" source="table-requests" target="table-crypto_assets" value="result_asset_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-35" parent="1" edge="1" source="table-requests" target="table-crypto_assets" value="target_asset_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-35" parent="1" edge="1" source="table-requests" target="table-crypto_assets" value="target_asset_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-36" parent="1" edge="1" source="table-user_roles" target="table-users" value="assigned_by" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-36" parent="1" edge="1" source="table-user_roles" target="table-users" value="assigned_by" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-37" parent="1" edge="1" source="table-user_roles" target="table-roles" value="role_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-37" parent="1" edge="1" source="table-user_roles" target="table-roles" value="role_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-38" parent="1" edge="1" source="table-user_roles" target="table-users" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-38" parent="1" edge="1" source="table-user_roles" target="table-users" value="user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="fk-027-39" parent="1" edge="1" source="table-users" target="table-departments" value="department_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
+        <mxCell id="fk-028-39" parent="1" edge="1" source="table-users" target="table-departments" value="department_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;fontSize=10;endArrow=open;strokeColor=#8795a6;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>

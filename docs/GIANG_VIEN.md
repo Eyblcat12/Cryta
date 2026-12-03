@@ -4,7 +4,7 @@ Crypta quản lý metadata và vòng đời khóa/chứng thư qua Requester, Ap
 
 ## Tải và chạy trên Windows
 
-1. [Tải ZIP của main](https://github.com/Eyblcat12/Cryta/archive/refs/heads/main.zip). Có thể vào [trang repo](https://github.com/Eyblcat12/Cryta), chọn nhánh `main`, **Code → Download ZIP**.
+1. [Tải bản ZIP trong mục Releases](https://github.com/Eyblcat12/Cryta/releases/latest). Có thể vào [trang repo](https://github.com/Eyblcat12/Cryta), chọn nhánh `main`, **Code → Download ZIP**.
 2. Giải nén toàn bộ ZIP vào một thư mục. Các tệp `start-crypta.cmd`, `docker-compose.yml`, `database_schema.sql` và `seed_data.sql` cần nằm cùng cấp.
 3. Mở Docker Desktop và chờ engine hoạt động. Máy cần kết nối Internet ở lần dựng đầu để tải image và dependency. Không cần cài Node.js nếu chỉ chạy demo bằng Docker.
 4. Nhấp đúp `start-crypta.cmd`, giữ cửa sổ để đọc trạng thái. Khi các dịch vụ báo healthy, mở `http://localhost:8080`.
@@ -18,7 +18,7 @@ Mật khẩu chung trong bản demo mới là `Password@123`.
 
 | Vai trò | Email |
 | --- | --- |
-| User | `dev.nguyen@congty.com` |
+| Requester | `dev.nguyen@congty.com` |
 | Approver | `it.manager@congty.com` |
 | CISO | `ciso@congty.com` |
 | System Admin | `admin@congty.com` |
@@ -31,9 +31,10 @@ Trong cùng một trình duyệt, đăng xuất trước khi đổi tài khoản
 2. Đăng xuất. **Approver** mở hàng chờ trong đơn vị, tìm yêu cầu và phê duyệt.
 3. Đăng xuất. **User** mở lại yêu cầu đến khi hoàn tất, kiểm tài sản vừa được tạo. Thử gia hạn, duyệt bằng Approver rồi xem liên kết tài sản trước/sau. Có thể thử thu hồi theo cùng quy trình.
 4. Tạo thêm một yêu cầu và cho **Approver từ chối có lý do**. User mở lại để đọc tên người quyết định, lý do và timeline.
-5. **Admin** kiểm danh mục toàn hệ thống, policy, đơn vị/tài khoản/scope và Audit Log. Admin quản trị hệ thống, không được quyết định yêu cầu nghiệp vụ.
+5. **CISO** mở danh mục tài sản toàn hệ thống, Chính sách và Audit Log. Để thử thu hồi khẩn cấp, chọn một tài sản mẫu còn hiệu lực, nhập lý do và theo dõi kết quả xử lý.
+6. Đăng xuất rồi vào **System Admin**. Mở **Người dùng & vai trò**, kiểm tra tài khoản, phòng ban và phạm vi phê duyệt của Approver.
 
-[Kịch bản đủ 12 UC và các nhánh lỗi](NGHIEM_THU_UAT.md) dùng để kiểm sâu hơn. Video dự phòng có đủ 12 chương, gồm cảnh báo và hết hạn đã được chuẩn bị bằng dữ liệu giả sát mốc và gọi bộ quét chủ động. [Video và mốc chương](DEMO_VA_BAN_GIAO.md).
+[12 luồng demo và các nhánh lỗi](NGHIEM_THU_UAT.md) dùng để kiểm sâu hơn. Video dự phòng có đủ 12 chương, gồm cảnh báo và hết hạn đã được chuẩn bị bằng dữ liệu giả sát mốc và gọi bộ quét chủ động. [Video và mốc chương](DEMO_VA_BAN_GIAO.md).
 
 ## Hồ sơ và mã nguồn để chấm
 
@@ -41,10 +42,10 @@ Trong cùng một trình duyệt, đăng xuất trước khi đổi tài khoản
 | --- | --- |
 | Báo cáo kỹ thuật 11 phần | [Báo cáo đồ án](BAO_CAO_DO_AN.md) |
 | Slide chỉnh sửa được, 14 trang | [PowerPoint](media/crypta-bao-ve.pptx) |
-| Video 57 giây, 12 chương | [Video](media/crypta-demo.webm), [manifest và mốc chương](DEMO_VA_BAN_GIAO.md) |
-| Đặc tả 12 UC | [Kịch bản UAT](NGHIEM_THU_UAT.md), [sơ đồ tác nhân](USE_CASES.md) |
+| Video demo 12 chương | [Video](media/crypta-demo.webm), [manifest và mốc chương](DEMO_VA_BAN_GIAO.md) |
+| Đặc tả 15 use case | [Kịch bản UAT](NGHIEM_THU_UAT.md), [sơ đồ tác nhân](USE_CASES.md) |
 | Kiến trúc và trạng thái | [Kiến trúc](../02_so_do_he_thong_tong_quat.md), [luồng hoạt động](../01_luong_hoat_dong_he_thong.md) |
-| Database schema 027 | [ERD 28 bảng](ERD_HIEN_HANH.md), [draw.io](../erd_QuanLyKhoa_HTTT.drawio), [catalog](evidence/schema-027.json) |
+| Database schema 028 | [ERD 28 bảng](ERD_HIEN_HANH.md), [draw.io](../erd_QuanLyKhoa_HTTT.drawio), [catalog](evidence/schema-028.json) |
 | Hợp đồng REST API | [OpenAPI JSON](openapi.json), [hướng dẫn API](HUONG_DAN_CRYPTA.md#api-và-truy-vết) |
 | Backend và migration | [backend/src](../backend/src), [database_schema.sql](../database_schema.sql), [seed_data.sql](../seed_data.sql) |
 | Frontend | [frontend/src](../frontend/src) |

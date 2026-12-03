@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const [reportArgument, playwrightDirectory, browserChannel = 'chrome'] = process.argv.slice(2);
 assert.ok(['chrome', 'chromium', 'msedge'].includes(browserChannel));
-const actors = { user: 'dev.nguyen@congty.com', approver: 'it.manager@congty.com', admin: 'admin@congty.com' };
+const actors = { user: 'dev.nguyen@congty.com', approver: 'it.manager@congty.com', ciso: 'ciso@congty.com', admin: 'admin@congty.com' };
 const rsa = '05555555-1111-1111-1111-111111111112';
 
 function docker(args, input) {
@@ -106,7 +106,7 @@ async function main() {
     await as('approver', `/approvals?q=${encodeURIComponent(reason)}`);
     const row = button(requestPath.split('/').at(-1));
     await row.waitFor();
-    if (showQueue) await chapter('UC05', 'Approver lọc hàng chờ trong phạm vi đơn vị');
+    if (showQueue) await chapter('D05', 'Approver lọc hàng chờ trong phạm vi đơn vị');
     await row.click();
     await button(reject ? 'Từ chối' : 'Phê duyệt').click();
     if (reject) await page.getByRole('textbox', { name: /Ghi chú quyết định/ }).fill('Bổ sung phạm vi sử dụng và ngày kết thúc dự kiến.');
@@ -129,35 +129,35 @@ async function main() {
     await page.setContent('<main style="padding:120px;color:#16335b;font:24px system-ui"><h1>Crypta · Demo 12 luồng nghiệp vụ</h1><p>PostgreSQL cách ly · Provider MOCK · SMTP tắt</p></main>');
     await page.waitForTimeout(1700);
     await as('user', '/requests/new');
-    await chapter('UC01', 'User gửi yêu cầu cấp khóa mới');
+    await chapter('D01', 'User gửi yêu cầu cấp khóa mới');
     const issueReason = 'Trình diễn Crypta cấp mới';
     const issued = await decide(await submit(issueReason), issueReason, false, true);
     assert.ok(issued.resultAssetId);
 
     await as('user', `/assets/${issued.resultAssetId}`);
-    await chapter('UC02', 'Gia hạn từ tài sản vừa cấp');
+    await chapter('D02', 'Gia hạn từ tài sản vừa cấp');
     await button('Yêu cầu gia hạn').click();
     const renewReason = 'Trình diễn Crypta gia hạn';
     const renewed = await decide(await submit(renewReason), renewReason);
     await as('user', `/assets/${issued.resultAssetId}`);
     await page.getByText('Đã thay thế', { exact: true }).first().waitFor();
     assert.notEqual(renewed.resultAssetId, issued.resultAssetId);
-    await mark('UC02 · Tài sản cũ chuyển Đã thay thế  |  Provider MOCK');
+    await mark('D02 · Tài sản cũ chuyển Đã thay thế  |  Provider MOCK');
     await page.waitForTimeout(1600);
 
     await go(`/assets/${renewed.resultAssetId}`);
-    await chapter('UC03', 'Xác nhận thu hồi khẩn, sau đó Approver duyệt');
+    await chapter('D03', 'Requester đánh dấu ưu tiên. Approver duyệt yêu cầu thu hồi');
     await button('Thu hồi').click();
     const revokeReason = 'Trình diễn Crypta thu hồi';
     await decide(await submit(revokeReason, true), revokeReason);
     await as('user', `/assets/${renewed.resultAssetId}`);
     await page.getByText('Đã thu hồi', { exact: true }).first().waitFor();
-    await mark('UC03 · Khóa chuyển Đã thu hồi  |  Provider MOCK');
+    await mark('D03 · Khóa chuyển Đã thu hồi  |  Provider MOCK');
     await page.waitForTimeout(1600);
 
     await as('approver', '/assets');
     await page.getByRole('heading', { name: 'Tài sản trong phạm vi phê duyệt', exact: true }).waitFor();
-    await chapter('UC04', 'Approver xem danh mục theo phạm vi được giao');
+    await chapter('D04', 'Approver xem danh mục theo phạm vi được giao');
     const financeAsset = sql("SELECT id FROM crypto_assets WHERE asset_code='CRT-FIN-ACTIVE';");
     assert.match(financeAsset, /^[a-f0-9-]{36}$/);
     await read(`/assets/${financeAsset}`, 403);
@@ -166,7 +166,7 @@ async function main() {
     await page.waitForTimeout(1300);
 
     await as('user', '/requests/new');
-    await chapter('UC06', 'Approver từ chối có lý do. User mở lại chi tiết');
+    await chapter('D06', 'Approver từ chối có lý do. User mở lại chi tiết');
     const rejectedReason = 'Trình diễn Crypta từ chối';
     const rejected = await submit(rejectedReason);
     await decide(rejected, rejectedReason, true);
@@ -175,14 +175,14 @@ async function main() {
     assert.equal((await read(rejected)).status, 'REJECTED');
     await page.waitForTimeout(1700);
 
-    await as('admin', '/assets');
+    await as('ciso', '/assets');
     await page.getByRole('heading', { name: 'Tài sản toàn hệ thống', exact: true }).waitFor();
     await page.locator('#admin-assets .table-shell[aria-busy="false"] tbody .table-link').first().waitFor();
-    await chapter('UC07', 'Admin tra cứu danh mục toàn hệ thống');
+    await chapter('D07', 'CISO tra cứu danh mục toàn hệ thống');
     await go('/policies');
     const row = page.getByRole('row').filter({ hasText: 'RSA_STANDARD' });
     await row.getByRole('button', { name: 'Tạo phiên bản' }).click();
-    await chapter('UC08', 'Admin phát hành phiên bản mới của policy RSA');
+    await chapter('D08', 'CISO phát hành phiên bản mới của policy RSA');
     await page.getByLabel('Thời hạn tối đa (ngày)').fill('330');
     await page.getByRole('checkbox', { name: /xác nhận phát hành/ }).check();
     await button('Phát hành phiên bản').click();
@@ -192,9 +192,9 @@ async function main() {
     await go('/audit?q=REQUEST_REJECTED');
     await page.getByRole('heading', { name: 'Audit Log', exact: true }).first().waitFor();
     assert.ok((await read('/audit-logs?action=REQUEST_REJECTED&page=1&pageSize=25')).items.some(event => event.requestId === rejected.split('/').at(-1)));
-    await chapter('UC09', 'Tra nhật ký quyết định từ chối');
+    await chapter('D09', 'Tra nhật ký quyết định từ chối');
 
-    await go('/users/access');
+    await as('admin', '/users/access');
     await page.getByRole('textbox', { name: 'Tìm tài khoản để phân quyền' }).fill('kt.tran');
     await button('Tìm tài khoản').click();
     const person = page.getByRole('combobox', { name: 'Người dùng', exact: true });
@@ -202,7 +202,7 @@ async function main() {
     await page.getByRole('combobox', { name: 'Vai trò', exact: true }).selectOption('APPROVER');
     await page.getByRole('checkbox', { name: 'Tài chính - Kế toán', exact: true }).check();
     await page.getByRole('checkbox', { name: /Xác nhận thay đổi quyền/ }).check();
-    await chapter('UC10', 'Admin cấp vai trò Approver cho một đơn vị');
+    await chapter('D10', 'Admin cấp vai trò Approver cho một đơn vị');
     await button('Lưu quyền truy cập').click();
     await page.getByRole('status').filter({ hasText: 'Đã cập nhật quyền. Người dùng cần đăng nhập lại.' }).first().waitFor();
 
@@ -217,14 +217,14 @@ async function main() {
       new ExpiryScanService(pool,new NotificationsService(pool)).run().finally(()=>pool.end());`);
     await as('user', '/notifications');
     await page.getByText('DEMO-WARNING', { exact: true }).waitFor();
-    await chapter('UC11', 'Cảnh báo sắp hết hạn xuất hiện trong ứng dụng');
+    await chapter('D11', 'Cảnh báo sắp hết hạn xuất hiện trong ứng dụng');
     const expiredNotice = page.getByRole('article').filter({ hasText: 'DEMO-EXPIRED' });
     await expiredNotice.getByRole('button', { name: 'Xem chi tiết' }).click();
     await page.getByRole('heading', { name: 'Khóa đã đến hạn', exact: true }).waitFor();
     assert.equal(sql("SELECT status FROM crypto_assets WHERE asset_code='DEMO-EXPIRED';"), 'EXPIRED');
-    await chapter('UC12', 'Worker chuyển tài sản đến hạn sang Đã hết hạn');
+    await chapter('D12', 'Worker chuyển tài sản đến hạn sang Đã hết hạn');
     await page.waitForTimeout(1800);
-    assert.deepEqual([...new Set(chapters.map(chapter => chapter.id))].sort(), Array.from({ length: 12 }, (_, i) => 'UC' + String(i + 1).padStart(2, '0')));
+    assert.deepEqual([...new Set(chapters.map(chapter => chapter.id))].sort(), Array.from({ length: 12 }, (_, i) => 'D' + String(i + 1).padStart(2, '0')));
     success = true;
   } finally {
     const video = page.video();

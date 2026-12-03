@@ -4,7 +4,7 @@
 
 Đối chiếu điều kiện R1 và quyết định pilot trước khi chọn bản phát hành. [Cổng nghiệm thu T54](docs/CONG_NGHIEM_THU_RELEASE.md)
 
-Chọn commit đã qua CI và nghiệm thu, cùng một phiên bản duy nhất cho backend và frontend. Mốc nâng cấp đang kiểm là `105d104c41b0804410b12782434b89d522c341d6`, có migration 001–003. Phiên bản làm việc tiếp theo được đề xuất là `0.2.0-rc.1`. Ghi phiên bản chính thức và commit đã duyệt trong changelog khi phát hành.
+Chọn commit đã qua CI và nghiệm thu, cùng một phiên bản duy nhất cho backend và frontend. Mốc nâng cấp đang kiểm là `105d104c41b0804410b12782434b89d522c341d6`, có migration 001–003. Bản 0.2.0 dành cho demo Docker cục bộ được phân phối tại [GitHub Releases](https://github.com/Eyblcat12/Cryta/releases/latest). Ghi phiên bản chính thức và commit đã duyệt trong changelog khi phát hành.
 
 Từ thư mục dự án, build hai image từ đúng cây Git của commit đã chọn. Script dùng `git archive --mtime` với thời điểm commit để context có cùng SHA-256 qua các lượt chạy. Cần phiên bản Git hỗ trợ tham số này. Script ghi nhãn OCI version/revision, image ID, platform và SHA-256 của context cùng mẫu cấu hình vào manifest. Nó từ chối tag local đã tồn tại.
 

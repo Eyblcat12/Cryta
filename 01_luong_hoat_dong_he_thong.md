@@ -4,7 +4,7 @@
 
 > Tài liệu mô tả cách hệ thống vận hành từ khi người dùng gửi yêu cầu đến khi tài sản được cấp phát, gia hạn, thu hồi hoặc hết hạn. Các sơ đồ sử dụng Mermaid và có thể hiển thị trực tiếp trên GitHub hoặc trình đọc Markdown hỗ trợ Mermaid.
 
-Đối chiếu ngày 11/11/2026 với backend, worker và schema 027. Các sơ đồ cấp phát, gia hạn và thu hồi mô tả quyết định phê duyệt cuối. Policy hai cấp giữ yêu cầu ở `PENDING` sau cấp một như luồng tại mục 8. [Kịch bản nghiệm thu](docs/NGHIEM_THU_UAT.md) · [Kiến trúc và ERD](02_so_do_he_thong_tong_quat.md)
+Đối chiếu ngày 03/12/2026 với backend, worker và schema 028. Các sơ đồ cấp phát, gia hạn và thu hồi mô tả quyết định phê duyệt cuối. Policy hai cấp giữ yêu cầu ở `PENDING` sau cấp một như luồng tại mục 8. [Kịch bản nghiệm thu](docs/NGHIEM_THU_UAT.md) · [Kiến trúc và ERD](02_so_do_he_thong_tong_quat.md)
 
 ---
 
@@ -29,7 +29,8 @@ Nguyên tắc quan trọng nhất là **người tạo yêu cầu không đượ
 |---|---|
 | User / Employee | Gửi yêu cầu cấp mới, gia hạn, thu hồi; theo dõi tài sản của mình |
 | Approver / Manager | Xem xét và phê duyệt/từ chối yêu cầu trong phạm vi phụ trách |
-| Security Admin | Quản lý chính sách, tài khoản, vai trò, tài sản và Audit Log |
+| CISO | Quản lý chính sách, giám sát tài sản, tra Audit Log và thu hồi khẩn cấp |
+| System Admin | Quản lý tài khoản, phòng ban, vai trò và phạm vi duyệt |
 | System / Background Job | Cấp phát sau phê duyệt, quét hết hạn và gửi cảnh báo tự động |
 | Crypto Provider | Thành phần tạo hoặc quản lý khóa/chứng thư; MVP có thể dùng mock provider |
 
@@ -224,7 +225,7 @@ Tài sản đã `REVOKED` không thể chuyển lại `ACTIVE`.
 
 ```mermaid
 flowchart TD
-    R["Approver gửi quyết định"] --> P{"Có role APPROVER và không có ADMIN?"}
+    R["Approver gửi quyết định"] --> P{"Có role APPROVER và không có ADMIN hoặc CISO?"}
     P -->|"Không"| E1["403 Forbidden"]
     P -->|"Có"| S{"Request thuộc scope?"}
     S -->|"Không"| E2["403/404"]
@@ -267,7 +268,7 @@ flowchart TD
     M --> A
 ```
 
-Mỗi thông báo có `deduplication_key` để quét lại giữ một bản ghi cho cùng người nhận, mốc và kênh. Người nhận gồm owner, Approver đúng phạm vi và Admin đủ điều kiện. Nếu kết quả SMTP không chắc chắn, hàng đợi chuyển đối soát. [Vận hành email](EMAIL_OPERATIONS.md)
+Mỗi thông báo có `deduplication_key` để quét lại giữ một bản ghi cho cùng người nhận, mốc và kênh. Người nhận gồm owner, Approver đúng phạm vi và CISO đủ điều kiện. Nếu kết quả SMTP không chắc chắn, hàng đợi chuyển đối soát. [Vận hành email](EMAIL_OPERATIONS.md)
 
 ---
 
@@ -342,7 +343,7 @@ stateDiagram-v2
 6. Worker gọi Mock Crypto Provider và tạo chứng thư kế tiếp.
 7. Nguyễn An nhận thông báo; chứng thư mới xuất hiện ở trạng thái `ACTIVE`.
 8. Chứng thư cũ vẫn còn trong lịch sử và liên kết với chứng thư mới.
-9. Security Admin mở Audit Log và truy vết toàn bộ các bước.
+9. CISO mở Audit Log và truy vết toàn bộ các bước.
 
 Đây là luồng minh họa đầy đủ cho đặc trưng của hệ thống: **quản lý thông tin, phê duyệt, phân quyền, tự động hóa và kiểm toán**.
 

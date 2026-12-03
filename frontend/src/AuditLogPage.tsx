@@ -103,7 +103,7 @@ export function AdminAuditTable({ refreshKey }: { refreshKey: number }) {
 
   return <section id="audit-log" className="content-section" aria-labelledby="audit-title">
     <div className="section-heading">
-      <div><h2 id="audit-title">Audit Log</h2><p>Tra cứu sự kiện và đối chiếu thay đổi. Chỉ Security Admin có quyền xem.</p></div>
+      <div><h2 id="audit-title">Audit Log</h2><p>Tra cứu sự kiện và đối chiếu thay đổi. Chỉ CISO có quyền xem.</p></div>
       <div className="table-heading-actions">
         {reports.action}<span className="filter-button">{loading || error ? '—' : result?.total ?? '—'} sự kiện</span>
         <button className="icon-button" aria-label="Làm mới nhật ký" disabled={loading} onClick={resource.retry}><RotateCw size={17}/></button>
