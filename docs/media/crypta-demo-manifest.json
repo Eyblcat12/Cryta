@@ -1,105 +1,100 @@
 {
   "video": "crypta-demo.webm",
-  "bytes": 6018996,
-  "sha256": "065b05163becc4fea76670c2173158ea75d370ce56bdfe764c4ec559b0e357e5",
-  "durationSeconds": 57.04,
+  "bytes": 5253524,
+  "sha256": "8f48bc81c3a1c48a255067dd9db81d66925554a02636e0b323d870ddfd081a66",
+  "durationSeconds": 48.32,
   "viewport": [
     1440,
     900
   ],
   "provider": "MOCK",
   "smtpEnabled": false,
-  "browserChannel": "chromium",
-  "browserVersion": "151.0.7922.34",
-  "recordedAt": "2026-11-11T12:20:48.809Z",
-  "sessionSetup": "API login before role changes, credentials outside the recorded UI",
-  "expirySetup": "Two synthetic assets plus an explicit call to ExpiryScanService.run",
+  "browserChannel": "chrome",
+  "browserVersion": "158.0.8127.89",
+  "recordedAt": "2026-12-03T14:02:29.353Z",
+  "images": {
+    "backend": "sha256:3a4da90f8474520d1c7c0883ea3d98ed329ec10e1edb3b187ca1ec11a7f98072",
+    "frontend": "sha256:c023f181722b6c3bbfd177f19603305e28b8a17ea12c603a8f722542451783d4"
+  },
   "buildAssets": [
-    "/assets/index-DeVlloqh.js",
+    "/assets/index-Cjw0JnlH.js",
     "/assets/index-BjhqLoNH.css"
   ],
-  "images": {
-    "backend": "sha256:338167be4a91653b66ad3f883a375db85980284de3a5088a4a1b7f331ca914f3",
-    "frontend": "sha256:964e936a6b04c73e61aa4eab701eaf7c0e7ab83f2b6a96c2c3f666ed2b338c26"
-  },
   "chapters": [
     {
-      "id": "UC01",
+      "id": "D01",
       "title": "User gửi yêu cầu cấp khóa mới",
-      "offsetMs": 2083
+      "offsetMs": 2153
     },
     {
-      "id": "UC05",
+      "id": "D05",
       "title": "Approver lọc hàng chờ trong phạm vi đơn vị",
-      "offsetMs": 4074
+      "offsetMs": 4714
     },
     {
-      "id": "UC02",
+      "id": "D02",
       "title": "Gia hạn từ tài sản vừa cấp",
-      "offsetMs": 11107
+      "offsetMs": 10853
     },
     {
-      "id": "UC03",
-      "title": "Xác nhận thu hồi khẩn, sau đó Approver duyệt",
-      "offsetMs": 21125
+      "id": "D03",
+      "title": "Requester đánh dấu ưu tiên. Approver duyệt yêu cầu thu hồi",
+      "offsetMs": 17618
     },
     {
-      "id": "UC04",
+      "id": "D04",
       "title": "Approver xem danh mục theo phạm vi được giao",
-      "offsetMs": 32423
+      "offsetMs": 27826
     },
     {
-      "id": "UC06",
+      "id": "D06",
       "title": "Approver từ chối có lý do. User mở lại chi tiết",
-      "offsetMs": 35441
+      "offsetMs": 30990
     },
     {
-      "id": "UC07",
-      "title": "Admin tra cứu danh mục toàn hệ thống",
-      "offsetMs": 42330
+      "id": "D07",
+      "title": "CISO tra cứu danh mục toàn hệ thống",
+      "offsetMs": 36699
     },
     {
-      "id": "UC08",
-      "title": "Admin phát hành phiên bản mới của policy RSA",
-      "offsetMs": 44528
+      "id": "D08",
+      "title": "CISO phát hành phiên bản mới của policy RSA",
+      "offsetMs": 38235
     },
     {
-      "id": "UC09",
+      "id": "D09",
       "title": "Tra nhật ký quyết định từ chối",
-      "offsetMs": 48520
+      "offsetMs": 41278
     },
     {
-      "id": "UC10",
+      "id": "D10",
       "title": "Admin cấp vai trò Approver cho một đơn vị",
-      "offsetMs": 50120
+      "offsetMs": 43097
     },
     {
-      "id": "UC11",
+      "id": "D11",
       "title": "Cảnh báo sắp hết hạn xuất hiện trong ứng dụng",
-      "offsetMs": 52465
+      "offsetMs": 45611
     },
     {
-      "id": "UC12",
+      "id": "D12",
       "title": "Worker chuyển tài sản đến hạn sang Đã hết hạn",
-      "offsetMs": 54029
+      "offsetMs": 47240
     }
   ],
   "schema": {
-    "migration": "027_email_worker_status",
+    "migration": "028_ciso_role",
     "tables": 28,
-    "columns": 234,
+    "columns": 235,
     "foreignKeys": 40
   },
-  "renderedDiagrams": 20,
-  "acceptance": "Technical demonstration. User handover acceptance is pending.",
-  "sourceSha256": {
-    "seed_data.sql": "ea12021200e4d01eb65c7c710767f092c5c71fa72545ef85c21d69b0b2f222c0",
-    "database_schema.sql": "50ee728244482dcb37ddb9f7ffa265b7af2f26e723d1dae1dd090696e30b56a2",
-    "backend/src/database/migration.service.ts": "a9da45396004717c122c39c9679b1e3ced65b815995bd5ba1661cf9450c95b13",
-    "tools/record-crypta-demo.cjs": "eea3365de7e0c2883f903f06a0da78769a3e147d4d0c8c96c63239fb33273a10"
-  },
   "verification": {
-    "playedToEnd": true,
-    "chapterFrames": 12
+    "playedToEnd": true
+  },
+  "sourceSha256": {
+    "seed_data.sql": "c3e6ee875f1f467be2489e1c7fdb92f0c28f907073b4f398c696f69292d4b1ad",
+    "database_schema.sql": "1bca1f7110f8b716b9d1e96efe385a71c846656cc1df918aa021f75e7ceeacee",
+    "backend/src/database/migration.service.ts": "733ae909ed96f8332b6f385d46aee26a0995360dc5d262b6988870fe83f5090f",
+    "tools/record-crypta-demo.cjs": "329b2195c7580df0e95427883ed12fcda2905f50cf52283e6f763c4ae4b135e5"
   }
 }

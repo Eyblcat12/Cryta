@@ -8,7 +8,7 @@ Bản bàn giao đồ án phục vụ chạy cục bộ và bảo vệ trên tr�
 
 ## Dành cho giảng viên
 
-[Tải toàn bộ dự án từ main](https://github.com/Eyblcat12/Cryta/archive/refs/heads/main.zip), giải nén, mở Docker Desktop rồi nhấp đúp `start-crypta.cmd`. Khi các dịch vụ báo healthy, mở `http://localhost:8080`. Chạy demo bằng Docker không cần cài Node.js trên máy.
+[Tải bản phát hành Crypta](https://github.com/Eyblcat12/Cryta/releases/latest), giải nén, mở Docker Desktop rồi nhấp đúp `start-crypta.cmd`. Khi các dịch vụ báo healthy, mở `http://localhost:8080`. Chạy demo bằng Docker không cần cài Node.js trên máy.
 
 [Hướng dẫn kiểm tra dành cho giảng viên](docs/GIANG_VIEN.md) có tài khoản mẫu, trình tự thử bốn vai trò và vị trí báo cáo, slide, video, mã nguồn, kết quả CI. Đăng xuất trước mỗi lần đổi tài khoản trong cùng trình duyệt; các tab/cửa sổ cùng profile dùng chung phiên đăng nhập.
 
@@ -32,7 +32,7 @@ Mật khẩu local chung: `Password@123`.
 
 | Vai trò | Email |
 |---|---|
-| User | `dev.nguyen@congty.com` |
+| Requester | `dev.nguyen@congty.com` |
 | Approver | `it.manager@congty.com` |
 | CISO | `ciso@congty.com` |
 | System Admin | `admin@congty.com` |
@@ -59,7 +59,7 @@ APP_TIME_ZONE=Asia/Ho_Chi_Minh
 
 `APP_TIME_ZONE` đặt múi giờ hiển thị trong email và mốc ngày, tháng của biểu đồ Tổng quan. Mặc định là `Asia/Ho_Chi_Minh`. Biểu đồ 7 ngày gồm ngày hiện tại và 6 ngày trước. Biểu đồ 6 tháng gồm tháng hiện tại và 5 tháng trước.
 
-Sau đó chạy lại `start-crypta.cmd`. Backend xác minh kết nối SMTP khi khởi động. Email được lưu vào bảng `notifications` và gửi nền. Security Admin dùng **Vận hành email → Gửi thử** để gửi thư xác minh, rồi kiểm tra hộp thư đích. API tương ứng là `POST /api/v1/notifications/test-email`. Trường hợp kết quả gửi không chắc chắn chuyển sang `RECONCILIATION_REQUIRED` để đối chiếu. [Hướng dẫn đối soát email](EMAIL_OPERATIONS.md)
+Sau đó chạy lại `start-crypta.cmd`. Backend xác minh kết nối SMTP khi khởi động. Email được lưu vào bảng `notifications` và gửi nền. System Admin dùng **Vận hành email → Gửi thử** để gửi thư xác minh, rồi kiểm tra hộp thư đích. API tương ứng là `POST /api/v1/notifications/test-email`. Trường hợp kết quả gửi không chắc chắn chuyển sang `RECONCILIATION_REQUIRED` để đối chiếu. [Hướng dẫn đối soát email](EMAIL_OPERATIONS.md)
 
 Khi đặt sau HTTPS/reverse proxy ở môi trường thật, đổi `APP_ORIGIN` sang domain HTTPS và `COOKIE_SECURE=true`.
 
@@ -77,7 +77,7 @@ CRYPTO_PROVIDER_TIMEOUT_MS=15000
 
 Adapter nhận `POST /assets` để cấp/gia hạn và `POST /assets/revoke` để thu hồi. Crypta chỉ lưu mã tham chiếu, fingerprint và metadata trả về; không nhận hoặc lưu private key.
 
-Mỗi thao tác gửi `operationId` là ID yêu cầu và header `Idempotency-Key`. Crypta ghi trạng thái trước và sau khi gọi adapter. Security Admin dùng **Đối soát provider** để xử lý lần gửi cần kiểm tra. Giữ `CRYPTO_PROVIDER_SCOPE` ổn định cho cùng tài khoản và endpoint. Trước khi dùng dữ liệu thật, xác minh khả năng xử lý lặp và tra cứu kết quả theo `operationId` trên sandbox của provider đã chọn. [Cấu hình và tiêu chí kiểm tra](CAU_HINH_DICH_VU_THAT.md)
+Mỗi thao tác gửi `operationId` là ID yêu cầu và header `Idempotency-Key`. Crypta ghi trạng thái trước và sau khi gọi adapter. System Admin dùng **Đối soát provider** để xử lý lần gửi cần kiểm tra. Giữ `CRYPTO_PROVIDER_SCOPE` ổn định cho cùng tài khoản và endpoint. Trước khi dùng dữ liệu thật, xác minh khả năng xử lý lặp và tra cứu kết quả theo `operationId` trên sandbox của provider đã chọn. [Cấu hình và tiêu chí kiểm tra](CAU_HINH_DICH_VU_THAT.md)
 
 ## Kiến trúc chạy
 

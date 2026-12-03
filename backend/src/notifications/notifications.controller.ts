@@ -30,4 +30,4 @@ class TestEmailDto {
     return this.notifications.retryDelivery(user, id, dto);
   }
 
-  @Post('test-email') async test(@CurrentUser() user:AuthUser,@Body() body:TestEmailDto){this.admin(user);return this.email.send(user,body.email)} private admin(user:AuthUser){if(!user.roles.includes('ADMIN'))throw new ForbiddenException({code:'ADMIN_REQUIRED',message:'Chỉ Security Admin được thực hiện thao tác này.'})}}
+  @Post('test-email') async test(@CurrentUser() user:AuthUser,@Body() body:TestEmailDto){this.admin(user);return this.email.send(user,body.email)} private admin(user:AuthUser){if(!user.roles.includes('ADMIN'))throw new ForbiddenException({code:'ADMIN_REQUIRED',message:'Chỉ System Admin được thực hiện thao tác này.'})}}

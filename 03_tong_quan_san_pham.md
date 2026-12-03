@@ -68,7 +68,8 @@ flowchart LR
 |---|---|---|
 | User / Employee | Có khóa/chứng thư phục vụ công việc | Tạo yêu cầu; xem tài sản; gia hạn; thu hồi |
 | Approver / Manager | Kiểm soát yêu cầu trong đơn vị | Xem hàng đợi; phê duyệt; từ chối |
-| Security Admin | Quản lý an toàn và tuân thủ | Policy; RBAC; tài sản toàn hệ thống; Audit Log |
+| CISO | Giám sát an toàn | Policy, tài sản, thu hồi khẩn và Audit Log |
+| System Admin | Quản trị hệ thống | Phòng ban, tài khoản và RBAC |
 | System Job | Tự động hóa công việc định kỳ | Cảnh báo; cập nhật hết hạn; gửi thông báo |
 
 ---
@@ -78,10 +79,10 @@ flowchart LR
 ### 5.1. Quản lý tài khoản và phân quyền
 
 - Đăng nhập và quản lý phiên.
-- Gán vai trò User, Approver và Security Admin.
+- Gán vai trò Requester, Approver, CISO và System Admin.
 - Giới hạn Approver theo phòng ban.
 - Khóa hoặc mở tài khoản.
-- Ngăn Security Admin tự động có quyền phê duyệt.
+- Ngăn CISO và System Admin tự động có quyền phê duyệt.
 
 ### 5.2. Quản lý yêu cầu
 
@@ -120,7 +121,7 @@ flowchart LR
 - Quét tài sản định kỳ.
 - Cảnh báo theo `warning_days` trong policy gắn tài sản.
 - Chuyển trạng thái sang `EXPIRED` khi hết hạn.
-- Gửi thông báo trong ứng dụng và xếp hàng email cho owner, Approver đúng phạm vi và Admin đủ điều kiện.
+- Gửi thông báo trong ứng dụng và xếp hàng email cho owner, Approver đúng phạm vi và CISO đủ điều kiện.
 - Giữ một bản ghi theo người nhận, mốc và kênh khi quét lại. Email phụ thuộc SMTP và quy trình đối soát.
 
 ### 5.7. Audit Log
@@ -159,7 +160,7 @@ Ví dụ:
 5. Hệ thống cấp chứng thư qua Crypto Provider.
 6. Nhân viên nhận thông báo và thấy chứng thư trong danh sách tài sản.
 7. Trước ngày hết hạn, hệ thống tự động gửi cảnh báo gia hạn.
-8. Security Admin có thể truy vết toàn bộ quá trình trong Audit Log.
+8. CISO có thể truy vết toàn bộ quá trình trong Audit Log.
 
 ---
 
@@ -181,13 +182,17 @@ Ví dụ:
 - Dialog phê duyệt/từ chối.
 - Lịch sử quyết định.
 
-### Security Admin
+### CISO
 
 - Dashboard toàn tổ chức.
 - Quản lý tài sản.
-- Quản lý user, role và scope.
 - Cấu hình policy.
 - Tra cứu Audit Log.
+- Thu hồi tài sản khẩn cấp.
+
+### System Admin
+
+- Quản lý phòng ban, tài khoản, vai trò và phạm vi duyệt.
 
 ### Sơ đồ điều hướng
 
@@ -257,7 +262,7 @@ Sản phẩm không chỉ thực hiện CRUD mà còn có state machine, transac
 ### Có trong MVP
 
 - Đăng nhập và RBAC.
-- Ba vai trò nghiệp vụ.
+- Bốn vai trò.
 - Cấp mới, gia hạn và thu hồi.
 - Approval Queue và nguyên tắc SoD.
 - Quản lý metadata tài sản.
@@ -303,5 +308,5 @@ Demo chạy với adapter MOCK, PostgreSQL và Nginx trên máy thử. SMTP, pro
 
 Phiên bản nói ngắn trong khoảng 20 giây:
 
-> “Đây là hệ thống giúp tổ chức biết ai đang sở hữu khóa hoặc chứng thư nào, tài sản sắp hết hạn hay chưa, ai đã phê duyệt và toàn bộ lịch sử xử lý. User gửi yêu cầu, Approver duyệt, Admin quản lý chính sách, còn hệ thống tự cảnh báo và ghi Audit Log.”
+> “Đây là hệ thống giúp tổ chức biết ai đang sở hữu khóa hoặc chứng thư nào, tài sản sắp hết hạn hay chưa, ai đã phê duyệt và toàn bộ lịch sử xử lý. User gửi yêu cầu, Approver duyệt, CISO quản lý chính sách, System Admin quản lý tài khoản, còn hệ thống tự cảnh báo và ghi Audit Log.”
 

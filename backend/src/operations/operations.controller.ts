@@ -18,7 +18,7 @@ export class OperationsController {
   @ApiOperation({ summary: 'Đọc chỉ số vận hành của hệ thống' })
   snapshot(@CurrentUser() user: AuthUser) {
     if (!user.roles.includes('ADMIN')) {
-      throw new ForbiddenException({ code: 'ADMIN_REQUIRED', message: 'Chỉ Security Admin được xem chỉ số vận hành.' });
+      throw new ForbiddenException({ code: 'ADMIN_REQUIRED', message: 'Chỉ System Admin được xem chỉ số vận hành.' });
     }
     return this.metrics.snapshot();
   }

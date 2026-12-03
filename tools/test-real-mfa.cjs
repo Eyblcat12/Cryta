@@ -1,8 +1,9 @@
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const { createHash, createHmac } = require('node:crypto');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { otp, nextOtp } = require('./testing/totp.cjs');
 
 const [reportArg, modules] = process.argv.slice(2);
 const results = [];
@@ -10,15 +11,6 @@ const password = 'Password@123';
 const admin = 'admin@congty.com';
 const approver = 'it.manager@congty.com';
 const apiPath = '/api/v1/auth';
-
-function otp(key, offset = 0) {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  const n = [...key].reduce((value, character) => value * 32n + BigInt(alphabet.indexOf(character)), 0n);
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + offset));
-  const hmac = createHmac('sha1', Buffer.from(n.toString(16).padStart(40, '0'), 'hex')).update(counter).digest();
-  return String((hmac.readUInt32BE(hmac[19] & 15) & 0x7fffffff) % 1_000_000).padStart(6, '0');
-}
 
 async function main() {
   const reportPath = path.resolve(reportArg);
@@ -93,7 +85,7 @@ async function main() {
       assert.equal(sql(`SELECT count(*) FROM auth_mfa_challenges WHERE token_hash='${hash}' AND pending_secret LIKE 'v1.%'`),'1');
       expectStatus(await finish(registration),401,'MFA_CHALLENGE_EXPIRED');
       expectStatus(await call('/mfa/enrollment/finish',{ challenge: registration.challenge,savedRecoveryCodes:false }),400);
-      const checked = await verifyEnrollment(registration,-1);
+      const checked = await verifyEnrollment(registration);
       recoveryCodes = expectStatus(checked,200).recoveryCodes;
       assert.equal(new Set(recoveryCodes).size,10);
       assert.ok(!checked.cookie);
@@ -170,7 +162,7 @@ async function main() {
         assert.ok(/^[A-Z2-7]{32}$/.test(manual));
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
         await page.screenshot({path:path.join(output,'mobile-enrollment.png'),mask:[qr,key]});
-        await page.getByLabel('Mã xác thực 6 số').fill(otp(manual,-1));
+        await page.getByLabel('Mã xác thực 6 số').fill(await nextOtp(manual));
         await page.getByRole('button',{name:'Xác minh và tiếp tục'}).press('Enter');
         await page.getByRole('heading',{name:'Lưu mã khôi phục'}).waitFor();
         assert.equal(await page.getByRole('list',{name:'Mười mã khôi phục'}).getByRole('listitem').count(),10);
@@ -191,7 +183,7 @@ async function main() {
         await page.screenshot({path:path.join(output,'desktop-security.png')});
         await page.getByRole('button',{name:'Thay ứng dụng',exact:true}).click();
         await page.getByLabel('Mật khẩu hiện tại').fill(password);
-        await page.getByLabel('Mã xác thực 6 số').fill(otp(manual));
+        await page.getByLabel('Mã xác thực 6 số').fill(await nextOtp(manual));
         await page.getByRole('button',{name:'Xác nhận và thay ứng dụng'}).click();
         await page.getByRole('heading',{name:'Kết nối ứng dụng xác thực mới'}).waitFor();
         const replacement = await page.locator('.mfa-manual-key').textContent();

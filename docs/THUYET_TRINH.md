@@ -7,10 +7,10 @@ Bộ slide có 14 trang và lời dẫn trong speaker notes. Thời gian gợi �
 | Trang | Nội dung trình bày | Điểm cần làm rõ |
 | --- | --- | --- |
 | 1 | Giới thiệu Crypta, bài toán quản lý vòng đời khóa và chứng thư | Đây là lớp quản lý metadata và workflow, demo bằng MOCK |
-| 2 | Rủi ro theo dõi thủ công, mục tiêu đủ 12 use case | Không lưu private key tài sản trong ứng dụng |
-| 3 | Ba vai trò và phân phạm vi | API chặn tự duyệt, duyệt chéo scope và Admin duyệt nghiệp vụ |
+| 2 | Rủi ro theo dõi thủ công, 15 use case của hệ thống | Không lưu private key tài sản trong ứng dụng |
+| 3 | Bốn vai trò và phạm vi truy cập | API chặn tự duyệt, duyệt chéo scope và Admin duyệt nghiệp vụ |
 | 4 | Trình duyệt, Nginx, NestJS, PostgreSQL và worker | Worker nằm trong backend, dữ liệu và queue nằm trong PostgreSQL |
-| 5 | Nhóm dữ liệu và catalog hiện hành | 28 bảng, 234 cột, 40 khóa ngoại sau migration 027 |
+| 5 | Nhóm dữ liệu và catalog hiện hành | 28 bảng, 235 cột, 40 khóa ngoại sau migration 028 |
 | 6 | Nháp, gửi, duyệt, xử lý và hoàn tất | Policy hai cấp giữ PENDING sau cấp một, từ chối kết thúc duyệt |
 | 7 | User đọc quyết định từ chối | Tên người quyết định, lý do và timeline khớp server |
 | 8 | Approver xem tài sản trong đơn vị | Phân trang và lọc scope tại server, link trực tiếp vẫn kiểm quyền |
@@ -23,15 +23,15 @@ Bộ slide có 14 trang và lời dẫn trong speaker notes. Thời gian gợi �
 
 ## Demo trực tiếp
 
-Chuẩn bị Docker hoạt động và chạy launcher. Dùng một cửa sổ, đăng xuất trước mỗi lần đổi tài khoản giữa ba vai trò. Nếu muốn dùng đồng thời, dùng các trình duyệt hoặc profile độc lập; các cửa sổ cùng profile dùng chung cookie và phiên đăng nhập. Tạo yêu cầu với lý do dễ nhận biết như `Demo bảo vệ cấp khóa`. Tránh dựa vào ID cố định vì mỗi lượt tạo dữ liệu khác nhau. Chọn policy một cấp cho chuỗi chính để dễ theo dõi, giải thích hai cấp ở phần mở rộng.
+Chuẩn bị Docker hoạt động và chạy launcher. Dùng một cửa sổ, đăng xuất trước mỗi lần đổi tài khoản giữa bốn vai trò. Nếu muốn dùng đồng thời, dùng các trình duyệt hoặc profile độc lập; các cửa sổ cùng profile dùng chung cookie và phiên đăng nhập. Tạo yêu cầu với lý do dễ nhận biết như `Demo bảo vệ cấp khóa`. Tránh dựa vào ID cố định vì mỗi lượt tạo dữ liệu khác nhau. Chọn policy một cấp cho chuỗi chính để dễ theo dõi, giải thích hai cấp ở phần mở rộng.
 
 1. User mở **Tạo yêu cầu**, chọn cấp khóa, nhập lý do và gửi. Nếu trình diễn nháp, lưu rồi mở lại và gửi trước khi chuyển vai trò.
 2. Approver lọc theo lý do trong hàng chờ đúng đơn vị, mở chi tiết và duyệt. User tải lại đến khi yêu cầu hoàn tất, mở tài sản vừa tạo.
 3. User gửi gia hạn tài sản đó, Approver duyệt. Mở lịch sử tài sản cũ và mới để chỉ liên kết trước/sau và trạng thái Đã thay thế.
 4. User tạo thu hồi cho tài sản mới, đọc xác nhận, Approver duyệt. Trở lại chi tiết để kiểm Đã thu hồi.
 5. Tạo một yêu cầu khác, Approver từ chối với lý do. User mở lại, chỉ tên người quyết định, lý do và timeline dừng ở Đã từ chối.
-6. Admin mở tài sản toàn hệ thống, policy, tài khoản/scope và Audit Log. Giải thích Admin quản trị nhưng không có quyền phê duyệt nghiệp vụ.
-7. Dùng chương UC11/UC12 trong video để trình diễn mốc hết hạn đã chuẩn bị. Nêu rõ có hai tài sản giả và lệnh gọi quét chủ động. Lịch mỗi giờ đã có bài kiểm riêng, không thay lịch hệ thống trong buổi bảo vệ.
+6. Đăng nhập CISO để xem tài sản, policy và Audit Log. Chuyển sang System Admin để quản lý tài khoản và phạm vi duyệt.
+7. Dùng chương D11/D12 trong video để trình diễn mốc hết hạn đã chuẩn bị. Nêu rõ có hai tài sản giả và lệnh gọi quét chủ động. Lịch mỗi giờ đã có bài kiểm riêng, không thay lịch hệ thống trong buổi bảo vệ.
 
 Chạy lại trên bộ dữ liệu cách ly mới nếu muốn có cùng thứ tự ban đầu. Hướng dẫn [dựng và quay demo](DEMO_VA_BAN_GIAO.md) có kiểm đúng stack trước khi ghi dữ liệu. Không dùng script test trên database chứa dữ liệu cần giữ.
 
@@ -39,7 +39,7 @@ Chạy lại trên bộ dữ liệu cách ly mới nếu muốn có cùng thứ 
 
 **Hệ thống có tự tạo thuật toán mật mã hay thay CA không?** Crypta quản lý workflow và metadata. Bản chính dùng MOCK. Bridge OpenBao đã thử khóa ký RSA/ECDSA, còn CA công cộng cần tích hợp và đối chiếu riêng.
 
-**Tại sao Admin không được duyệt?** Quyền quản trị tài khoản/policy tách khỏi quyết định nghiệp vụ. Server kiểm vai trò Admin trong tập quyền, nên đổi role hiển thị không vượt quy tắc này.
+**Tại sao Admin không được duyệt?** System Admin quản trị tài khoản. CISO phụ trách policy. Approver quyết định yêu cầu trong đơn vị phụ trách. Server kiểm vai trò Admin trong tập quyền, nên đổi role hiển thị không vượt quy tắc này.
 
 **Hai người duyệt cùng lúc thì sao?** Service khóa bản ghi và kiểm version/trạng thái. Constraint bảo vệ quyết định theo cấp. Một lệnh hợp lệ thắng, lệnh lỗi thời nhận conflict và phải đọc lại. Với policy hai cấp, cấp hai phải do Approver khác trong cùng scope.
 

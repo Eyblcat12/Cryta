@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const { createHmac } = require('node:crypto');
+const { otp, nextOtp } = require('./testing/totp.cjs');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
@@ -11,15 +11,6 @@ const it = 'd1111111-1111-1111-1111-111111111111';
 const auth = '/api/v1/auth';
 const reportPath = path.resolve(reportArg);
 const results = [];
-
-function otp(key, offset = 0) {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  const n = [...key].reduce((value, character) => value * 32n + BigInt(alphabet.indexOf(character)), 0n);
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + offset));
-  const hmac = createHmac('sha1', Buffer.from(n.toString(16).padStart(40, '0'), 'hex')).update(counter).digest();
-  return String((hmac.readUInt32BE(hmac[19] & 15) & 0x7fffffff) % 1_000_000).padStart(6, '0');
-}
 
 async function check(name, operation) {
   try {
@@ -163,8 +154,10 @@ async function main() {
       assert.ok(!(await context.cookies(cookieScope)).some(cookie => cookie.name === 'crypta_refresh'));
       await data(await call(auth + '/oidc/finish', post({}, { Origin: app.origin })), 401, 'Handoff cannot be reused');
       manualKey = challenge.enrollment.manualKey;
-      await page.getByLabel('Mã xác thực 6 số').fill(otp(manualKey, -1));
+      await page.getByLabel('Mã xác thực 6 số').fill(await nextOtp(manualKey));
+      const enrollmentVerified = page.waitForResponse(response => new URL(response.url()).pathname === auth + '/mfa/enrollment/verify');
       await page.getByRole('button', { name: 'Xác minh và tiếp tục' }).click();
+      assert.equal((await enrollmentVerified).status(), 200, 'Current TOTP verifies enrollment');
       await page.getByRole('checkbox', { name: /Tôi đã lưu các mã/ }).check();
       const completed = page.waitForResponse(response => new URL(response.url()).pathname === auth + '/mfa/enrollment/finish');
       await page.getByRole('button', { name: /Hoàn tất/ }).click();
@@ -212,7 +205,7 @@ async function main() {
       try {
         const body = (await finish.json()).data;
         assert.equal(body.mfa, 'VERIFY');
-        const verified = await call(auth + '/mfa/verify', post({ challenge: body.challenge, totpCode: otp(manualKey) }));
+        const verified = await call(auth + '/mfa/verify', post({ challenge: body.challenge, totpCode: await nextOtp(manualKey) }));
         const current = await data(verified, 200, 'MFA for the revocation session');
         const cookie = verified.headers.get('set-cookie').split(';')[0];
         await data(await call(auth + '/me', { headers: { Authorization: `Bearer ${current.accessToken}` } }), 200, 'Session before disable');

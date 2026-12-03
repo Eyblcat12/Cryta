@@ -4,9 +4,9 @@
 
 Khóa mật mã và chứng thư có thời hạn sử dụng, chủ sở hữu và quy trình thay đổi riêng. Khi theo dõi bằng bảng tính và trao đổi thủ công, người vận hành khó xác định ai đã yêu cầu gia hạn, ai phê duyệt và thao tác nào thực sự được thực thi. Việc tự duyệt hoặc gửi lại một thao tác sau timeout cũng có thể làm sai quy trình hoặc tạo tài sản ngoài ý muốn.
 
-Crypta giải quyết bài toán quản lý metadata và vòng đời tài sản bằng ứng dụng web có ba vai trò User, Approver và Security Admin. Mục tiêu là đưa yêu cầu qua quyết định có kiểm quyền, xử lý nền, cập nhật trạng thái và lưu dấu vết kiểm tra. Phiên bản đồ án chạy cục bộ với PostgreSQL và provider MOCK. Các adapter, kiểm SMTP và cấu hình triển khai được xây để giải thích ranh giới tích hợp và thử nghiệm cách ly.
+Crypta giải quyết bài toán quản lý metadata và vòng đời tài sản bằng ứng dụng web có bốn vai trò Requester, Approver, CISO và System Admin. Mục tiêu là đưa yêu cầu qua quyết định có kiểm quyền, xử lý nền, cập nhật trạng thái và lưu dấu vết kiểm tra. Phiên bản đồ án chạy cục bộ với PostgreSQL và provider MOCK. Các adapter, kiểm SMTP và cấu hình triển khai được xây để giải thích ranh giới tích hợp và thử nghiệm cách ly.
 
-Báo cáo mô tả mã nguồn trên nhánh `codex/crypta-release-candidate-20261107`. Bằng chứng ứng dụng được đối chiếu tại commit `54929c9e59e61799454c2039a78e5563ccd1d4a7`. Commit `7c7a45e` cập nhật ERD và demo theo schema 027. [Repo và PR](https://github.com/Eyblcat12/Cryta/pull/1) · [Phạm vi bàn giao](DO_AN.md).
+Báo cáo mô tả bản phát hành 0.2.0 với bốn vai trò. Các kết quả kiểm thử có ghi commit và thời điểm là bằng chứng của lần chạy tương ứng. [Phạm vi bàn giao](DO_AN.md).
 
 ## 2 Cơ sở lý thuyết
 
@@ -18,32 +18,35 @@ Chứng thư X.509 gắn khóa công khai với thông tin định danh và các
 
 ### Phân quyền và tách nhiệm vụ
 
-RBAC gắn quyền với vai trò. Crypta bổ sung scope đơn vị để Approver chỉ xem và quyết định trong phạm vi được giao. Tách nhiệm vụ SoD chặn người tạo tự duyệt và chặn Security Admin tham gia quyết định nghiệp vụ. Việc ẩn nút ở frontend chỉ hỗ trợ trải nghiệm. API kiểm lại vai trò, phạm vi, ownership, trạng thái và phiên bản ngay khi nhận lệnh.
+RBAC gắn quyền với vai trò. Crypta bổ sung scope đơn vị để Approver chỉ xem và quyết định trong phạm vi được giao. Tách nhiệm vụ SoD chặn người tạo tự duyệt và tách quyền quản trị của CISO và System Admin khỏi việc duyệt đơn. Việc ẩn nút ở frontend chỉ hỗ trợ trải nghiệm. API kiểm lại vai trò, phạm vi, ownership, trạng thái và phiên bản ngay khi nhận lệnh.
 
 ### Tính nguyên tử và kết quả chưa xác định
 
 Transaction PostgreSQL bảo vệ các thay đổi trong database. Transaction không thể hoàn tác một thao tác đã thành công ở provider hoặc SMTP bên ngoài. Vì vậy hệ thống cần sổ thao tác, mã định danh ổn định, biên nhận và trạng thái đối soát. Timeout phía trình duyệt cũng không chứng minh server chưa ghi. Giao diện giữ trạng thái chưa rõ và cho đọc lại dữ liệu trước khi người dùng xác nhận kết thúc theo dõi.
 
-## 3 Yêu cầu và 12 use case
+## 3 Yêu cầu và 15 use case
 
-![Tác nhân và 12 use case](images/use-cases.png)
+![Tác nhân và 15 use case](images/use-cases.png)
 
 [Sơ đồ và nguồn Mermaid](USE_CASES.md) đi cùng đặc tả từng ca dưới đây.
 
-| Mã | Người dùng chính | Chức năng | Kết quả quan sát |
+| Mã | Vai trò | Chức năng | Kết quả quan sát |
 | --- | --- | --- | --- |
-| UC01 | User | Yêu cầu cấp mới, lưu nháp và gửi | Yêu cầu được duyệt tạo tài sản, có policy version và owner |
-| UC02 | User và Approver | Gia hạn | Tài sản mới liên kết tài sản cũ, tài sản cũ chuyển Đã thay thế |
-| UC03 | User và Approver | Thu hồi thường hoặc khẩn | Quyết định hợp lệ dẫn tới thu hồi và lưu lịch sử |
-| UC04 | User và Approver | Tra tài sản theo quyền | Count, phân trang và chi tiết cùng phạm vi, link ngoài quyền bị chặn |
-| UC05 | Approver | Hàng chờ theo đơn vị | Có tìm kiếm, phân trang và phân biệt yêu cầu khẩn |
-| UC06 | Approver | Duyệt hoặc từ chối | Một quyết định hợp lệ cho mỗi cấp, lý do từ chối hiển thị với User |
-| UC07 | Security Admin | Danh mục toàn hệ thống | Lọc và xem metadata, giữ nguyên ràng buộc quyền quyết định |
-| UC08 | Security Admin | Quản trị policy | Phát hành phiên bản bất biến, lịch sử yêu cầu giữ phiên bản đã gắn |
-| UC09 | Security Admin | Điều tra audit | Tìm theo actor, hành động, đối tượng, thời gian và correlation ID |
-| UC10 | Security Admin | Tài khoản, vai trò, đơn vị và scope | Thay đổi được kiểm nguyên tử, thu hồi phiên khi cần |
-| UC11 | Các vai trò có quyền | Cảnh báo sắp hết hạn | Chủ sở hữu, Approver đúng scope và Admin nhận thông báo |
-| UC12 | Worker và người xem | Hết hạn tài sản | Chuyển trạng thái đúng mốc, không tạo lặp thông báo |
+| UC-01 | Cả bốn vai trò | Đăng nhập và quản lý phiên | Mỗi tài khoản vào đúng trang theo vai trò. Tài khoản có mật khẩu tạm phải đổi mật khẩu. |
+| UC-02 | Requester | Yêu cầu cấp mới | Chọn policy và gửi yêu cầu cấp khóa hoặc chứng thư. |
+| UC-03 | Requester | Gia hạn hoặc thu hồi | Gửi yêu cầu cho tài sản thuộc sở hữu của mình. Approver quyết định theo phạm vi. |
+| UC-04 | Requester | Theo dõi và hủy đơn | Xem tiến độ, lý do từ chối hoặc hủy đơn của mình khi còn chờ duyệt. |
+| UC-05 | Requester | Tra cứu tài sản cá nhân | Mở chi tiết tài sản và sao chép fingerprint công khai. |
+| UC-06 | Approver | Xem hàng chờ phòng ban | Chỉ thấy đơn trong đơn vị phụ trách. |
+| UC-07 | Approver | Duyệt hoặc từ chối | Kiểm tra trạng thái, phạm vi và người tạo đơn. Hệ thống chặn tự duyệt. |
+| UC-08 | Approver | Tra cứu hoạt động phòng ban | Xem thống kê và lịch sử xử lý trong phạm vi được giao. |
+| UC-09 | CISO | Quản trị chính sách mật mã | Ban hành policy, tạo phiên bản và tra lịch sử. |
+| UC-10 | CISO | Thu hồi khẩn cấp | Ghi lý do, gửi lệnh trực tiếp cho worker và theo dõi kết quả thực thi. |
+| UC-11 | CISO | Tra cứu Audit Log | Lọc theo sự kiện, người thực hiện hoặc mã truy vết. |
+| UC-12 | CISO | Giám sát tài sản toàn công ty | Theo dõi danh mục, trạng thái và cảnh báo tài sản. |
+| UC-13 | System Admin | Quản lý phòng ban | Tạo và quản lý danh mục đơn vị. |
+| UC-14 | System Admin | Quản lý tài khoản | Cấp, khóa hoặc kích hoạt tài khoản và thu hồi phiên theo quy tắc. |
+| UC-15 | System Admin | Gán vai trò và phạm vi | Gán quyền và đơn vị phụ trách. Hệ thống chặn kiêm nhiệm CISO với System Admin. |
 
 Các nhánh lỗi quan trọng gồm tự duyệt, duyệt chéo đơn vị, dữ liệu lỗi thời, quyết định đồng thời, mất kết nối sau khi server ghi, provider không rõ kết quả và thu hồi quyền trong lúc xử lý. [Kịch bản kiểm và ma trận bằng chứng](NGHIEM_THU_UAT.md).
 
@@ -67,7 +70,7 @@ Ba ranh giới tin cậy chính là trình duyệt–API, API–database và bac
 
 ## 5 Dữ liệu và trạng thái
 
-Catalog schema `027_email_worker_status` được đọc trực tiếp từ PostgreSQL 17 trên stack mới. Schema hiện hành có **28 bảng, 234 cột và 40 khóa ngoại**. Snapshot công khai chỉ chứa metadata cấu trúc. [Catalog](evidence/schema-027.json) · [ERD](ERD_HIEN_HANH.md) · [draw.io](../erd_QuanLyKhoa_HTTT.drawio).
+Catalog schema `028_ciso_role` được đọc trực tiếp từ PostgreSQL 17 trên stack mới. Schema hiện hành có **28 bảng, 235 cột và 40 khóa ngoại**. Snapshot công khai chỉ chứa metadata cấu trúc. [Catalog](evidence/schema-028.json) · [ERD](ERD_HIEN_HANH.md) · [draw.io](../erd_QuanLyKhoa_HTTT.drawio).
 
 Các bảng `users`, `roles`, `user_roles`, `departments` và `approver_scopes` xác định danh tính và phạm vi. `policies` và `policy_versions` tách policy khỏi phiên bản bất biến. `requests` lưu yêu cầu, version, tham số và tài sản liên quan. `request_decisions` lưu từng cấp quyết định. `crypto_assets`, `cryptographic_keys` và `certificates` tách metadata chung và metadata theo loại. `provider_operations` theo dõi tác động bên ngoài. `notifications`, `expiry_scan_status` và `email_worker_status` hỗ trợ xử lý nền và quan sát. Các bảng còn lại quản lý phiên, MFA/OIDC, hành động tài khoản, báo cáo và audit.
 
@@ -149,7 +152,7 @@ Ca mất phản hồi cố tình cho server hoàn tất ghi và cắt phản h�
 
 Các lượt diễn tập riêng đã kiểm backup/restore, nâng cấp, quyền runtime, lỗi worker/provider/SMTP, tick quét theo giờ và proxy khi backend đổi IP. Số đo tải dùng fixture 50.000 tài sản, 40.000 yêu cầu và 250.000 audit. Hai lượt tại mức 16 request đồng thời đạt 11/11 nhóm, mức 32 có kết quả khác nhau theo lượt. Không dùng các số này để cam kết công suất của máy khác. [Báo cáo tải](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T50_CAPACITY_2026-11-06.md) · [Lịch sử CI](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/docs/CI_REMOTE_2026-11-07.md).
 
-Schema được kiểm trực tiếp có 28 bảng/234 cột/40 FK, bộ sinh ERD cho kết quả lặp lại giống nhau và giữ trang draw.io ban đầu. Cả 20 sơ đồ Mermaid render đạt. Video 57,04 giây có 12 chương, đã kiểm từng khung và phát đến cuối. [Manifest video](media/crypta-demo-manifest.json).
+Schema 028 có 28 bảng, 235 cột và 40 khóa ngoại. Video demo ghi lại 12 chương với bốn tài khoản trên PostgreSQL cách ly. [Manifest video](media/crypta-demo-manifest.json).
 
 Chưa công bố phần trăm coverage toàn dự án. Các số trên là số ca hoặc nhóm kiểm đã chạy. NVDA chưa xác nhận đủ hai hành vi đọc thành tiếng của menu mobile. Kiểm tự động chưa thay biên bản chạy thử của người tiếp nhận hoặc giảng viên.
 
@@ -157,13 +160,13 @@ Chưa công bố phần trăm coverage toàn dự án. Các số trên là số 
 
 Máy Windows cần Docker engine đang hoạt động. Chạy `start-crypta.cmd` để tạo cấu hình local, dựng image và chờ readiness, rồi mở `http://localhost:8080`. Dừng bằng `stop-crypta.cmd` để giữ database. Launcher hỗ trợ chẩn đoán và đổi cổng theo README. Mật khẩu database và JWT secret được tạo ngẫu nhiên khi chưa có `.env`. [Khởi động và tài khoản mẫu](../README.md).
 
-Buổi demo bắt đầu bằng User gửi yêu cầu cấp mới. Approver ở đúng đơn vị duyệt. User mở tài sản mới, gửi gia hạn rồi thu hồi. Một yêu cầu khác bị từ chối để kiểm lịch sử. Admin xem policy, scope và Audit Log. Phần hết hạn dùng dữ liệu giả sát mốc và gọi bộ quét chủ động để không chờ một giờ trong lớp. Video dự phòng ghi rõ cách chuẩn bị này.
+Buổi demo bắt đầu bằng User gửi yêu cầu cấp mới. Approver ở đúng đơn vị duyệt. User mở tài sản mới, gửi gia hạn rồi thu hồi. Một yêu cầu khác bị từ chối để kiểm lịch sử. CISO xem policy và Audit Log. System Admin kiểm tài khoản và phạm vi phê duyệt. Phần hết hạn dùng dữ liệu giả sát mốc và gọi bộ quét chủ động để không chờ một giờ trong lớp. Video dự phòng ghi rõ cách chuẩn bị này.
 
 [Slide](media/crypta-bao-ve.pptx) đi cùng [ghi chú thuyết trình](THUYET_TRINH.md). [Video dự phòng](media/crypta-demo.webm) và [12 mốc demo](DEMO_VA_BAN_GIAO.md) giúp tiếp tục trình bày khi Docker hoặc mạng có sự cố. Trước buổi bảo vệ, nhóm cần tự chạy toàn bài hai lần và bổ sung thông tin trường, môn học, thành viên, giảng viên theo quy định. Không có thông tin cá nhân nào được tự điền thay người nộp.
 
 ## 11 Kết quả và hướng phát triển
 
-Đồ án đã xây dựng luồng quản lý vòng đời qua ba vai trò, metadata tài sản, policy phiên bản, xử lý nền, audit và thông báo. Các chức năng nâng cao MFA, duyệt hai cấp, OIDC, báo cáo, checkpoint audit và adapter OpenBao có mã nguồn cùng bằng chứng kiểm cách ly. Bộ bàn giao có hướng dẫn, ERD hiện hành, demo dự phòng và CI trên GitHub.
+Đồ án đã xây dựng luồng quản lý vòng đời qua bốn vai trò, metadata tài sản, policy phiên bản, xử lý nền, audit và thông báo. Các chức năng nâng cao MFA, duyệt hai cấp, OIDC, báo cáo, checkpoint audit và adapter OpenBao có mã nguồn cùng bằng chứng kiểm cách ly. Bộ bàn giao có hướng dẫn, ERD hiện hành, demo dự phòng và CI trên GitHub.
 
 Phạm vi chạy lớp học dùng provider MOCK và SMTP tắt mặc định. Việc kết nối CA/KMS và hộp thư Internet thật, kiểm trên staging của tổ chức, chốt người trực và ký nghiệm thu production là bước tiếp theo khi có môi trường. Cần hoàn tất kiểm trình đọc màn hình, đánh giá tải trên cấu hình đích và quản lý khóa checkpoint độc lập trước các tuyên bố vận hành tương ứng. [Cổng vận hành gốc](CONG_NGHIEM_THU_RELEASE.md) giữ nguyên để tránh lẫn bản đồ án với hệ thống dùng tài sản thật.
 
@@ -172,5 +175,5 @@ Phạm vi chạy lớp học dùng provider MOCK và SMTP tắt mặc định. V
 1. Elaine Barker. NIST SP 800-57 Part 1 Rev. 5. Recommendation for Key Management. 2020. https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final
 2. D. Cooper và cộng sự. RFC 5280. Internet X.509 Public Key Infrastructure Certificate and CRL Profile. 2008. https://www.rfc-editor.org/rfc/rfc5280
 3. D. M'Raihi và cộng sự. RFC 6238. TOTP Time-Based One-Time Password Algorithm. 2011. https://www.rfc-editor.org/rfc/rfc6238
-4. [Mã nguồn và PR bàn giao](https://github.com/Eyblcat12/Cryta/pull/1), [catalog schema 027](evidence/schema-027.json), [CI đã đối chiếu](evidence/ci-54929c9.json).
+4. [Mã nguồn và PR bàn giao](https://github.com/Eyblcat12/Cryta/pull/1), [catalog schema 028](evidence/schema-028.json), [CI đã đối chiếu](evidence/ci-54929c9.json).
 5. [Kịch bản UAT](NGHIEM_THU_UAT.md), [kiến trúc](../02_so_do_he_thong_tong_quat.md), [state machine](../01_luong_hoat_dong_he_thong.md), [runbook](../RELEASE_RUNBOOK.md).

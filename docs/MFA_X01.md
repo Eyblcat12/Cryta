@@ -1,6 +1,6 @@
 # X01 — TOTP và mã khôi phục
 
-Chủ dự án chọn TOTP 6 số và mã khôi phục cho Admin/Approver, rồi duyệt [mẫu tương tác](../tools/design-previews/mfa/index.html). Frontend dùng bố cục đã duyệt cho đăng ký, đăng nhập, khôi phục và quản lý ứng dụng.
+Chủ dự án chọn TOTP 6 số và mã khôi phục cho CISO, System Admin và Approver, rồi duyệt [mẫu tương tác](../tools/design-previews/mfa/index.html). Frontend dùng bố cục đã duyệt cho đăng ký, đăng nhập, khôi phục và quản lý ứng dụng.
 
 ## Phần đã triển khai
 
@@ -18,7 +18,7 @@ GitHub Actions trên `b4d4dc7` đạt 4/4 nhóm MFA và 160/160 nhóm hồi quy.
 
 1. Chạy migration 019 bằng credential migrator rồi áp lại `runtime-grants.sql`. Chạy kiểm thử ở môi trường thử trước khi bật MFA trên môi trường đích. Cấu hình hiện có tiếp tục dùng chính sách cũ cho tài khoản chưa đăng ký nếu chưa bật MFA bắt buộc. Tài khoản đã đăng ký tiếp tục cần TOTP.
 2. Dùng một file riêng chứa khóa ngẫu nhiên 256 bit dạng 64 ký tự hex, khác khóa JWT và mã tài khoản. Đặt đường dẫn file vào `CRYPTA_MFA_ENCRYPTION_KEY_SECRET` và thêm `-f deploy/compose.mfa.yml` sau `-f docker-compose.production.yml`. Giữ cùng khóa giữa các replica và lưu bản sao an toàn tách khỏi dump DB. Khóa và đồng hồ ổn định là điều kiện phục hồi.
-3. Dùng `-RequireMfa` với `tools/test-isolated-stack.ps1` khi kiểm local. Runner tạo khóa thử mới cho từng stack. Đăng nhập Admin/Approver bằng ứng dụng xác thực và giữ mã khôi phục ngoài trình duyệt. Trường hợp mất cả thiết bị lẫn mã cần quy trình xác minh danh tính của tổ chức trước khi phục hồi thủ công.
+3. Dùng `-RequireMfa` với `tools/test-isolated-stack.ps1` khi kiểm local. Runner tạo khóa thử mới cho từng stack. Đăng nhập CISO, System Admin và Approver bằng ứng dụng xác thực và giữ mã khôi phục ngoài trình duyệt. Trường hợp mất cả thiết bị lẫn mã cần quy trình xác minh danh tính của tổ chức trước khi phục hồi thủ công.
 
 ## Ràng buộc xác minh
 

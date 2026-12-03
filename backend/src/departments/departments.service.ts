@@ -104,6 +104,6 @@ export class DepartmentsService {
       VALUES($1,'USER',$2,'DEPARTMENT',$3,'SUCCESS',$4::jsonb)`, [actor, action, id, JSON.stringify(auditMetadata(metadata))]);
   }
   private assertAdmin(user: AuthUser) {
-    if (!user.roles.includes('ADMIN')) throw new ForbiddenException({ code: 'ADMIN_REQUIRED', message: 'Chỉ Security Admin được quản lý đơn vị.' });
+    if (!user.roles.includes('ADMIN')) throw new ForbiddenException({ code: 'ADMIN_REQUIRED', message: 'Chỉ System Admin được quản lý đơn vị.' });
   }
 }

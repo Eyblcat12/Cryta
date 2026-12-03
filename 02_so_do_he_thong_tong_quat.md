@@ -4,7 +4,7 @@
 
 > Tài liệu mô tả kiến trúc tổng quát, các thành phần, luồng dữ liệu và cách triển khai của hệ thống.
 
-Đối chiếu ngày 11/11/2026 với schema 027 và mã hiện hành. Catalog PostgreSQL có 28 bảng, 234 cột và 40 khóa ngoại. [ERD đủ cột và constraint](docs/ERD_HIEN_HANH.md) · [ERD draw.io](erd_QuanLyKhoa_HTTT.drawio) · [Hướng dẫn sử dụng](docs/HUONG_DAN_CRYPTA.md)
+Đối chiếu ngày 03/12/2026 với schema 028 và mã hiện hành. Catalog PostgreSQL có 28 bảng, 235 cột và 40 khóa ngoại. [ERD đủ cột và constraint](docs/ERD_HIEN_HANH.md) · [ERD draw.io](erd_QuanLyKhoa_HTTT.drawio) · [Hướng dẫn sử dụng](docs/HUONG_DAN_CRYPTA.md)
 
 ---
 
@@ -22,7 +22,8 @@ flowchart LR
     A["Approver / Manager"] -->|"Phê duyệt hoặc từ chối"| S
     S -->|"Hàng đợi yêu cầu"| A
 
-    AD["Security Admin"] -->|"Policy, RBAC, cấu hình"| S
+    AD["System Admin"] -->|"Phòng ban, tài khoản, RBAC"| S
+    CS["CISO"] -->|"Policy, audit, thu hồi khẩn"| S
     S -->|"Dashboard, tài sản, Audit Log"| AD
 
     S -->|"Lệnh cấp, gia hạn, thu hồi"| CP["Provider MOCK hoặc adapter HTTP đã cấu hình"]
@@ -230,7 +231,7 @@ erDiagram
 | Báo cáo | `report_exports` | Hàng đợi, nội dung tệp và thời hạn tải |
 | Quan sát worker | `expiry_scan_status`, `email_worker_status` | Lần khởi tạo, lần quét và kết quả dùng chung giữa các tiến trình |
 
-ERD trên mô tả các quan hệ chính sau migration 027. Bản đầy đủ liệt kê 40 khóa ngoại, gồm khóa ghép của phiên OIDC. Yêu cầu nháp có thể thiếu policy, tài sản đã cấp có `policy_version_id`. Nhật ký actor hoặc request có thể rỗng. [ERD đầy đủ](docs/ERD_HIEN_HANH.md) · [Bootstrap schema](database_schema.sql) · [Migration](backend/src/database/migration.service.ts)
+ERD trên mô tả các quan hệ chính sau migration 028. Bản đầy đủ liệt kê 40 khóa ngoại, gồm khóa ghép của phiên OIDC. Yêu cầu nháp có thể thiếu policy, tài sản đã cấp có `policy_version_id`. Nhật ký actor hoặc request có thể rỗng. [ERD đầy đủ](docs/ERD_HIEN_HANH.md) · [Bootstrap schema](database_schema.sql) · [Migration](backend/src/database/migration.service.ts)
 
 ---
 

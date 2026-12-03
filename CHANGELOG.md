@@ -1,6 +1,11 @@
 # Thay đổi Crypta
 
-## Bản đang chuẩn bị
+## 0.2.0 · 03/12/2026
+
+- Bản Docker chạy cục bộ với bốn tài khoản mẫu. CISO quản lý chính sách, tài sản, thu hồi khẩn và Audit Log. System Admin quản lý phòng ban, tài khoản và quyền truy cập.
+- Migration `028_ciso_role` bổ sung vai trò CISO và ghi nhận thu hồi khẩn cấp. Test đăng ký MFA và đăng nhập SSO dùng mã TOTP mới cho từng lần xác thực.
+
+## Các thay đổi trước 0.2.0
 
 - Bàn giao đồ án chạy local cùng báo cáo kỹ thuật, slide và video dự phòng 12 chương. ERD hiện hành sau migration 027 có 28 bảng, 234 cột và 40 khóa ngoại.
 - MFA TOTP, phê duyệt hai cấp, SSO Keycloak, xuất CSV/PDF, checkpoint audit Ed25519 và bridge OpenBao đã có kiểm thử cách ly.

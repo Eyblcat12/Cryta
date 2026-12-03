@@ -1,6 +1,6 @@
 # ERD hiện hành của Crypta
 
-Schema sau migration `027_email_worker_status`, đối chiếu từ PostgreSQL 17 trên stack cách ly. Có 28 bảng, 234 cột và 40 khóa ngoại. Trang đầu của tệp draw.io chứa schema hiện hành. Trang thiết kế ban đầu được giữ để tra lịch sử. [ERD chỉnh sửa được](../erd_QuanLyKhoa_HTTT.drawio) · [Kiến trúc](../02_so_do_he_thong_tong_quat.md)
+Schema sau migration `028_ciso_role`, đối chiếu từ PostgreSQL 17 trên stack cách ly. Có 28 bảng, 235 cột và 40 khóa ngoại. Trang đầu của tệp draw.io chứa schema hiện hành. Trang thiết kế ban đầu được giữ để tra lịch sử. [ERD chỉnh sửa được](../erd_QuanLyKhoa_HTTT.drawio) · [Kiến trúc](../02_so_do_he_thong_tong_quat.md)
 
 `PK` là cột khóa chính, `FK` là cột khóa ngoại. `nullable` cho biết cột cho phép NULL. Các điều kiện trạng thái và tính bất biến nằm trong constraint, trigger và service. Yêu cầu nháp có thể thiếu policy và tài sản đích.
 
@@ -212,6 +212,7 @@ erDiagram
         character_varying_30_ status
         text reason
         boolean emergency
+        boolean emergency_revocation
         jsonb requested_parameters
         integer version
         timestamp_with_time_zone submitted_at
@@ -370,7 +371,7 @@ PRIMARY KEY (id)
 | `created_at` | `timestamp with time zone` | NOT NULL |
 
 ```sql
-CHECK (((code)::text = ANY ((ARRAY['USER'::character varying, 'APPROVER'::character varying, 'ADMIN'::character varying])::text[])))
+CHECK (((code)::text = ANY ((ARRAY['USER'::character varying, 'APPROVER'::character varying, 'CISO'::character varying, 'ADMIN'::character varying])::text[])))
 CHECK ((btrim((name)::text) <> ''::text))
 UNIQUE (code)
 PRIMARY KEY (id)
@@ -794,6 +795,7 @@ CHECK ((btrim((subject_dn)::text) <> ''::text))
 | `status` | `character varying(30)` | NOT NULL |
 | `reason` | `text` | NOT NULL |
 | `emergency` | `boolean` | NOT NULL |
+| `emergency_revocation` | `boolean` | NOT NULL |
 | `requested_parameters` | `jsonb` | NOT NULL |
 | `version` | `integer` | NOT NULL |
 | `submitted_at` | `timestamp with time zone` | NULL được phép |
@@ -802,6 +804,7 @@ CHECK ((btrim((subject_dn)::text) <> ''::text))
 | `cancellation_reason` | `text` | NULL được phép |
 
 ```sql
+CHECK (((NOT emergency_revocation) OR (emergency AND ((request_type)::text = 'REVOKE'::text))))
 CHECK (((cancellation_reason IS NULL) OR (((status)::text = 'CANCELLED'::text) AND ((char_length(btrim(cancellation_reason)) >= 1) AND (char_length(btrim(cancellation_reason)) <= 500)))))
 CHECK ((((status)::text <> 'COMPLETED'::text) OR (completed_at IS NOT NULL)))
 CHECK ((jsonb_typeof(requested_parameters) = 'object'::text))
