@@ -866,7 +866,9 @@ async function main() {
   for (const [width, theme] of [[1440, 'light'], [390, 'dark']]) {
     await test(`T28 UI: email delivery detail and evidence on ${width}px ${theme}`, async () => {
       const unknown = randomUUID(), failed = randomUUID();
-      const acceptedAt = new Date(Date.now() - 60_000).toISOString().slice(0, 19);
+      const acceptedMinute = new Date(Date.now() - 30_000);
+      acceptedMinute.setUTCSeconds(0, 0);
+      const acceptedAt = acceptedMinute.toISOString().slice(0, 19);
       const evidence = `SMTP-T28-${width}`;
       sql(`INSERT INTO notifications(id,recipient_id,request_id,type,channel,deduplication_key,delivery_status,
         attempt_count,created_at,claimed_at,failed_at,error_message)
@@ -920,7 +922,8 @@ async function main() {
         const outcome = width === 1440 ? 'ACCEPTED' : 'UNSENT';
         await selection.selectOption(outcome);
         const timestamp = dialog.getByLabel('Thời điểm SMTP chấp nhận (UTC)');
-        if (outcome === 'ACCEPTED') await timestamp.fill(acceptedAt);
+        // Chromium normalizes datetime-local values with zero seconds to minute precision.
+        if (outcome === 'ACCEPTED') await timestamp.fill(acceptedAt.slice(0, 16));
         else assert.equal(await timestamp.count(), 0);
         await referenceInput().fill(evidence);
         await page.keyboard.press('Escape');
