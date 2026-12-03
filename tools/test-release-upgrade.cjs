@@ -143,7 +143,7 @@ async function main(argument) {
       const where = projection === 'full' ? '' : table === 'roles' ? " WHERE code <> 'CISO'" :
         table === 'user_roles' ? ' WHERE user_id <> ' + demoCiso : '';
       if (projection !== 'full' && table === 'roles') fields = "CASE WHEN code='ADMIN' THEN to_jsonb(t)-'name' ELSE to_jsonb(t) END";
-      if (projection !== 'full' && table === 'users') fields = "CASE WHEN id=" + demoCiso + " THEN (" + fields + ")-'token_version' ELSE " + fields + " END";
+      if (projection !== 'full' && table === 'users') fields = "CASE WHEN id=" + demoCiso + " THEN (" + fields + ")-ARRAY['token_version','updated_at'] ELSE " + fields + " END";
       if (projection !== 'full' && table === 'auth_sessions') fields = "CASE WHEN user_id=" + demoCiso + " THEN (" + fields + ")-'revoked_at' ELSE " + fields + " END";
       return `SELECT '${table}' AS name,count(*)||':'||md5(COALESCE(string_agg(row_text,'|' ORDER BY row_text),'')) AS fingerprint
         FROM (SELECT (${fields})::text AS row_text FROM public.${table} t${where}) source`;
@@ -228,6 +228,9 @@ async function main(argument) {
             await request('/audit-logs?limit=50',403,admin.accessToken);
             await request('/users?page=1',403,ciso.accessToken);
             auditor = ciso;
+          } else {
+            const legacyCiso = await request('/auth/login',200,null,{email:'ciso@congty.com',password:'Password@123'});
+            assert.deepEqual((await request('/auth/me',200,legacyCiso.accessToken)).roles,['ADMIN']);
           }
           const audit=await request('/audit-logs?limit=50',200,auditor.accessToken);assert(Array.isArray(audit)&&audit.length>0);
         }
@@ -298,6 +301,10 @@ async function main(argument) {
     const originalLedger = ledger(upgradeDatabase);
     const original = fingerprint(upgradeDatabase);
     const originalProjected = fingerprint(upgradeDatabase, 'baseline');
+    const originalDemoCiso = JSON.parse(sql(upgradeDatabase, "SELECT row_to_json(u) FROM (SELECT token_version,updated_at FROM users WHERE email='ciso@congty.com') u;"));
+    const originalCisoRole = sql(upgradeDatabase, "SELECT r.code FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE u.email='ciso@congty.com';");
+    assert.equal(originalCisoRole, 'ADMIN');
+    assert.equal(sql(upgradeDatabase, "SELECT count(*) FROM auth_sessions s JOIN users u ON u.id=s.user_id WHERE u.email='ciso@congty.com' AND s.revoked_at IS NULL;"), '1');
     const originalAssetTimestamps = JSON.parse(sql(upgradeDatabase, 'SELECT json_object_agg(id,updated_at) FROM crypto_assets;'));
     const beforeSeq = sql(upgradeDatabase, 'SELECT last_value,is_called FROM audit_logs_id_seq;');
     const dump = pg('pg_dump', upgradeDatabase, ['--format=custom', '--no-owner', '--no-acl']);
@@ -355,7 +362,13 @@ async function main(argument) {
       END; $identity_test$;`);
       assert(upgraded.every(entry => /^[a-f0-9]{64}$/.test(entry.checksum)));
       assert.deepEqual(upgraded.slice(0, legacyVersions.length).map(({ version, applied_at }) => ({ version, applied_at })), originalLedger);
-      assert.deepEqual(fingerprint(upgradeDatabase, 'candidate'), originalProjected);
+      const candidateProjected = fingerprint(upgradeDatabase, 'candidate');
+      assert.deepEqual(Object.keys(candidateProjected).filter(table => candidateProjected[table] !== originalProjected[table]),
+        [], 'Unapproved changes to historical tables');
+      const currentDemoCiso = JSON.parse(sql(upgradeDatabase, "SELECT row_to_json(u) FROM (SELECT token_version,updated_at FROM users WHERE email='ciso@congty.com') u;"));
+      assert.equal(currentDemoCiso.token_version, originalDemoCiso.token_version + 1);
+      assert(Date.parse(currentDemoCiso.updated_at) > Date.parse(originalDemoCiso.updated_at));
+      assert.equal(sql(upgradeDatabase, "SELECT count(*) FROM auth_sessions s JOIN users u ON u.id=s.user_id WHERE u.email='ciso@congty.com' AND s.revoked_at IS NULL;"), '0');
       assert.equal(sql(upgradeDatabase, "SELECT name FROM roles WHERE code='ADMIN';"), 'Quản trị hệ thống');
       assert.equal(sql(upgradeDatabase, "SELECT string_agg(r.code,',' ORDER BY r.code) FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON ur.role_id=r.id WHERE u.email='ciso@congty.com';"), 'CISO');
       assert.equal(sql(upgradeDatabase, 'SELECT count(*) FROM auth_sessions WHERE mfa_token_version IS NOT NULL OR oidc_session_id IS NOT NULL;'), '0');
