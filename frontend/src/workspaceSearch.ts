@@ -9,7 +9,7 @@ export function workspaceSearch(view:WorkspaceView,role:UserRole,roles:readonly 
   if(view==='access'&&role==='ADMIN')return destinations.users;
   if(role==='USER')return destinations.assets;
   if(role==='APPROVER')return canOpenView(role,'approvals',roles)?destinations.approvals:destinations['approval-history'];
-  return destinations.audit;
+  return role==='CISO'?destinations.audit:destinations.users;
 }
 
 export function workspaceSearchUrl(target:string,location:{pathname:string;search:string},query:string) {

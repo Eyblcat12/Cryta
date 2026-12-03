@@ -11,7 +11,7 @@ import type { WorkspacePageContext } from './WorkspacePage';
 import type { Asset,RequestItem } from './types';
 import { canChangeAsset,canDecideRequest } from './workspacePermissions';
 import { canCreateRequests } from './workspacePermissions';
-import { CancelRequestDialog } from './WorkspaceDialogs';
+import { CancelRequestDialog,EmergencyRevocationDialog } from './WorkspaceDialogs';
 import { useMutationGuard } from './useWorkspaceMutations';
 import { canOpenView } from './routes';
 type Detail={kind:'asset';asset:Asset}|{kind:'request';request:RequestItem};
@@ -19,6 +19,7 @@ type Detail={kind:'asset';asset:Asset}|{kind:'request';request:RequestItem};
 export function WorkspaceDetailRoute({context}:{context:WorkspacePageContext}) {
   const location=useLocation();const kind=context.view==='assets'?'assets':'requests';
   const navigate=useNavigate();
+  const [revoking,setRevoking]=useState<Asset|null>(null);
   const [cancel,setCancel]=useState<{id:string;version:number}|null>(null);
   const operation=useMutationGuard(`request:${dataId(location.pathname)}`);
   const resource=useResource<Detail>(`${context.scope}:${location.pathname}`,signal=>{
@@ -38,7 +39,9 @@ export function WorkspaceDetailRoute({context}:{context:WorkspacePageContext}) {
       <div className="resource-pending" role="status" aria-live="polite">{pending&&(resource.data?'Đang cập nhật…':'Đang tải chi tiết…')}</div>
       {resource.error&&<div className="data-banner data-banner-error" role="alert"><span>Chi tiết: {resource.error}{resource.data&&' Đang hiển thị dữ liệu lần tải trước.'}</span><button onClick={resource.retry}>Thử lại</button></div>}
       <div className="resource-body">{data?(data.kind==='asset'
-      ?<AssetDetailPage asset={data.asset} historyRevision={context.revisions.assets} canOpenRequests={canOpenView(context.role,'requests',context.user.roles)} canRequest={context.role==='USER'&&canChangeAsset(context.user,data.asset)&&!resource.loading&&!resource.error} onClose={context.onCloseDetail} onRenew={()=>context.openRequest('RENEW',data.asset.id)} onRevoke={()=>context.openRequest('REVOKE',data.asset.id)}/>
+      ?<AssetDetailPage asset={data.asset} historyRevision={context.revisions.assets} canOpenRequests={canOpenView(context.role,'requests',context.user.roles)} canRequest={context.role==='USER'&&canChangeAsset(context.user,data.asset)&&!resource.loading&&!resource.error} onClose={context.onCloseDetail} onRenew={()=>context.openRequest('RENEW',data.asset.id)} onRevoke={()=>context.openRequest('REVOKE',data.asset.id)}
+        onEmergencyRevoke={context.role==='CISO'&&!resource.loading&&!resource.error&&['ACTIVE','EXPIRING_SOON'].includes(data.asset.status)
+          ?()=>setRevoking(data.asset):undefined}/>
       :<RequestDetailPage request={data.request} currentUserId={context.user.id} onClose={context.onCloseDetail}
         onEdit={editable?()=>navigate(`/requests/new?draftId=${encodeURIComponent(data.request.id)}`):undefined}
         onCancel={cancellable?()=>setCancel({id:data.request.id,version:Number(data.request.version)}):undefined}
@@ -51,6 +54,12 @@ export function WorkspaceDetailRoute({context}:{context:WorkspacePageContext}) {
         <div className="drawer-footer"><button className="quiet-button" onClick={context.onCloseDetail}>Về danh sách</button></div>
       </section>:<><PageHeader eyebrow="Chi tiết" title={title} description="Dữ liệu được kiểm tra theo quyền của phiên hiện tại."/><button className="secondary-button" onClick={context.onCloseDetail}>Về danh sách</button></>}</div>
     </section>
+    {revoking&&context.role==='CISO'&&revoking.id===dataId(location.pathname)&&
+      <EmergencyRevocationDialog asset={revoking} onClose={()=>setRevoking(null)} onAccepted={requestId=>{
+        setRevoking(null);
+        context.onReload(['assets','audit','requests','summary','dashboard']);
+        navigate('/requests/'+encodeURIComponent(requestId));
+      }}/>}
     {cancel&&cancel.id===dataId(location.pathname)&&<CancelRequestDialog requestId={cancel.id} version={cancel.version}
       onClose={()=>setCancel(null)} onSuccess={()=>{setCancel(null);resource.retry()}}/>}
   </>;

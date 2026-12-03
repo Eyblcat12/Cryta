@@ -1,4 +1,4 @@
-export type RoleCode = 'USER' | 'APPROVER' | 'ADMIN';
+export type RoleCode = 'USER' | 'APPROVER' | 'CISO' | 'ADMIN';
 
 export interface AuthUser {
   accountActionsEnabled?: boolean;

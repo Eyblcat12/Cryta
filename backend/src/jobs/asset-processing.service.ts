@@ -11,6 +11,8 @@ import { OperationsMetricsService } from '../operations/operations-metrics.servi
 import { assertAssetCanChange, normalizeRequestParameters, resolveProvisionParameters } from '../requests/request-policy';
 import { readRequestTargetKey } from '../requests/request-target-key';
 import { CryptoProviderService, type ProvisionResult } from './crypto-provider.service';
+import { ExpiryScanService } from './expiry-scan.service';
+import { expiryWarningPolicy } from './expiry-warning-policy';
 import { cryptoProviderConfig, cryptoProviderMode } from './crypto-provider-config';
 import { automaticRetryDelays, failureCode, maximumRecoveryRetries, type FailureClass } from './provider-recovery';
 
@@ -24,6 +26,7 @@ type Job = {
   department_id: string;
   policy_version_id: string;
   target_asset_id: string | null;
+  emergency_revocation?: boolean;
   reason: string;
   requested_parameters: Record<string, unknown>;
   status: string;
@@ -78,6 +81,7 @@ export class AssetProcessingService implements OnModuleInit, OnModuleDestroy, Be
     private readonly provider: CryptoProviderService,
     private readonly notifications: NotificationsService,
     private readonly metrics?: OperationsMetricsService,
+    private readonly expiryScan?: ExpiryScanService,
   ) {}
 
   async onModuleInit() {
@@ -210,6 +214,7 @@ export class AssetProcessingService implements OnModuleInit, OnModuleDestroy, Be
         await client.query('ROLLBACK');
         throw error;
       } finally { client.release(); }
+      this.scanAfterProvision(prepared, result);
     } catch (error) {
       const client = await this.pool.connect();
       try {
@@ -236,6 +241,17 @@ export class AssetProcessingService implements OnModuleInit, OnModuleDestroy, Be
         await client.query('ROLLBACK');
         throw reconciliationError;
       } finally { client.release(); }
+    }
+  }
+
+  private scanAfterProvision(prepared: PreparedOperation, result: ProvisionResult) {
+    if (!this.expiryScan || !prepared.parameters) return;
+    const daysRemaining = result.expiresAt
+      ? (Date.parse(result.expiresAt) - Date.now()) / 86_400_000
+      : prepared.parameters.validityDays;
+    if (expiryWarningPolicy(prepared.configuration).days.some(days => daysRemaining <= days)) {
+      // An auxiliary scan cannot change the committed provider outcome.
+      void this.expiryScan.requestScan().catch(() => this.logger.warn({ event: 'asset.post_provision_scan_failed' }));
     }
   }
 
@@ -308,7 +324,8 @@ export class AssetProcessingService implements OnModuleInit, OnModuleDestroy, Be
     if (!job.target_asset_id) throw new Error('TARGET_ASSET_REQUIRED');
     const target = (await client.query<Target>('SELECT *,expires_at<=NOW() AS expired FROM crypto_assets WHERE id=$1 FOR UPDATE', [job.target_asset_id])).rows[0];
     if (!target) throw new Error('ASSET_NOT_FOUND');
-    assertAssetCanChange({ ownerId: target.owner_id, status: target.status, expired: target.expired }, job.creator_id);
+    const authorizedOwner = job.emergency_revocation ? target.owner_id : job.creator_id;
+    assertAssetCanChange({ ownerId: target.owner_id, status: target.status, expired: target.expired }, authorizedOwner);
     if (target.policy_version_id !== job.policy_version_id) throw new Error('ASSET_POLICY_MISMATCH');
     if (!target.provider_reference) throw new Error('PROVIDER_REFERENCE_REQUIRED');
     if (target.provider_scope !== providerScope) throw new Error('CRYPTO_PROVIDER_SCOPE_MISMATCH');
@@ -330,7 +347,7 @@ export class AssetProcessingService implements OnModuleInit, OnModuleDestroy, Be
       throw new Error('REQUEST_PROCESSING_LEASE_LOST');
     }
     if (current.lease_expired) throw new Error('REQUEST_PROCESSING_LEASE_EXPIRED');
-    for (const field of ['request_type', 'creator_id', 'department_id', 'policy_version_id', 'target_asset_id', 'reason', 'requested_parameters'] as const) {
+    for (const field of ['request_type', 'creator_id', 'department_id', 'policy_version_id', 'target_asset_id', 'reason', 'requested_parameters', 'emergency_revocation'] as const) {
       if (!isDeepStrictEqual(current[field], job[field])) throw new Error('REQUEST_PROCESSING_INPUT_CHANGED');
     }
   }
@@ -360,6 +377,7 @@ export class AssetProcessingService implements OnModuleInit, OnModuleDestroy, Be
     return createHash('sha256').update(JSON.stringify({
       request: job.id, type: job.request_type, owner: job.creator_id, department: job.department_id,
       policy: job.policy_version_id, reason: job.reason, inputs: job.requested_parameters,
+      ...(job.emergency_revocation && { emergencyRevocation: true }),
       configuration: prepared.configuration, target: prepared.target && this.targetSnapshot(prepared.target, !legacy),
       mode: cryptoProviderMode(), endpoint: process.env.CRYPTO_PROVIDER_URL ?? null,
       ...(!legacy && { providerScope: prepared.providerScope }),
@@ -414,7 +432,7 @@ export class AssetProcessingService implements OnModuleInit, OnModuleDestroy, Be
     if (job.request_type === 'REVOKE') {
       if (!target || target.provider_reference !== result.providerReference) throw new Error('PROVIDER_REFERENCE_MISMATCH');
       assetId = target.id;
-      action = 'ASSET_REVOKED';
+      action = job.emergency_revocation ? 'EMERGENCY_REVOKE' : 'ASSET_REVOKED';
       await client.query(`UPDATE crypto_assets SET status='REVOKED',version=version+1 WHERE id=$1`, [assetId]);
       await this.notifications.enqueueAsset(client, assetId, 'ASSET_REVOKED', job.id);
     } else {
@@ -497,7 +515,9 @@ export class AssetProcessingService implements OnModuleInit, OnModuleDestroy, Be
             operation.input_digest !== this.inputDigest(job, prepared, legacy)) throw blocked();
         await this.complete(client, job, prepared, operation.receipt);
         await this.recoveryAudit(client, requestId, 'PROVIDER_RESULT_CONFIRMED', {}, auditActor);
-        status = 'COMPLETED';
+        await client.query('COMMIT');
+        this.scanAfterProvision(prepared, operation.receipt);
+        return { id: requestId, status: 'COMPLETED', version: expectedVersion + 1 };
       }
       await client.query('COMMIT');
       return { id: requestId, status, version: expectedVersion + 1 };

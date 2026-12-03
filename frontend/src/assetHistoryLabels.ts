@@ -2,6 +2,8 @@ const labels: Readonly<Record<string, string>> = {
   ASSET_CREATED: 'Đã cấp phát',
   ASSET_RENEWED: 'Đã gia hạn',
   ASSET_REVOKED: 'Đã thu hồi',
+  EMERGENCY_REVOCATION_QUEUED: 'Đã xếp hàng thu hồi khẩn cấp',
+  EMERGENCY_REVOKE: 'Đã thu hồi khẩn cấp',
   ASSET_MARKED_EXPIRED: 'Đã hết hạn',
   ASSET_MARKED_EXPIRING_SOON: 'Sắp hết hạn',
   ASSET_EXPIRED: 'Đã hết hạn',

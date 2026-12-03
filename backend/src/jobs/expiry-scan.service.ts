@@ -12,6 +12,7 @@ type DueWarning = { id: string; warning_day: number };
 @Injectable()
 export class ExpiryScanService implements OnModuleInit, OnModuleDestroy, BeforeApplicationShutdown {
   private timer?: NodeJS.Timeout;
+  private rescanRequested = false;
   private readonly poll = new DrainablePoll();
   private get running() { return this.poll.running; }
   private readonly logger = new Logger(ExpiryScanService.name);
@@ -34,8 +35,18 @@ export class ExpiryScanService implements OnModuleInit, OnModuleDestroy, BeforeA
 
   beforeApplicationShutdown() { return this.poll.drain(); }
 
+  requestScan() {
+    this.rescanRequested = true;
+    return this.run();
+  }
+
   run(): Promise<void> {
-    return this.running ? Promise.resolve() : this.poll.run(() => this.scan());
+    return this.running ? Promise.resolve() : this.poll.run(async () => {
+      do {
+        this.rescanRequested = false;
+        await this.scan();
+      } while (this.rescanRequested && !this.poll.stopping);
+    });
   }
 
   private async scan() {

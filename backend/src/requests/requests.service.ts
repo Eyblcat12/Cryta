@@ -19,7 +19,7 @@ const creatorAndTarget = `JOIN users u ON u.id=r.creator_id
   LEFT JOIN crypto_assets a ON a.id=r.target_asset_id AND (r.submitted_at IS NOT NULL OR a.owner_id=r.creator_id)`;
 const twoStage = `pv.configuration->'approval_levels'='2'::jsonb`;
 const deadline = `r.submitted_at+make_interval(hours=>(pv.configuration->>'approval_deadline_hours')::int)`;
-const approvalColumns = `CASE WHEN ${twoStage} THEN 2 ELSE 1 END AS approval_levels,
+const approvalColumns = `CASE WHEN ${twoStage} AND NOT r.emergency_revocation THEN 2 ELSE 1 END AS approval_levels,
   CASE WHEN ${twoStage} THEN ${deadline} END AS approval_deadline_at`;
 const selectRequests = (source = 'requests r') => `SELECT r.*,u.display_name creator_name,d.name department_name,a.asset_code target_asset_code,
   ${approvalColumns},
@@ -46,11 +46,11 @@ export class RequestsService {
       throw new ForbiddenException({ code: 'APPROVER_REQUIRED', message: 'Bạn cần quyền phê duyệt để dùng bộ lọc này.' });
     }
     const approver = query.createdByMe !== 'true' && user.roles.includes('APPROVER') &&
-      (!user.roles.includes('ADMIN') || query.approvalScope === 'true');
-    const submittedOnly = query.createdByMe !== 'true' && (approver || user.roles.includes('ADMIN'));
+      (!user.roles.includes('CISO') || query.approvalScope === 'true');
+    const submittedOnly = query.createdByMe !== 'true' && (approver || user.roles.includes('CISO'));
     const scope = query.createdByMe==='true' ? {sql:'WHERE r.creator_id = $1',values:[user.id]}
       : approver ? { sql: 'WHERE r.department_id = ANY($1::uuid[])', values: [user.approverDepartmentIds] }
-      : user.roles.includes('ADMIN') ? { sql: '', values: [] as unknown[] }
+      : user.roles.includes('CISO') ? { sql: '', values: [] as unknown[] }
       : { sql: 'WHERE r.creator_id = $1', values: [user.id] };
     const defaultOrder = approver ? 'r.emergency DESC, r.submitted_at ASC, r.id ASC'
       : query.status && query.status !== 'DRAFT' && query.status !== 'CANCELLED'
@@ -286,7 +286,7 @@ export class RequestsService {
     const request = found.rows[0];
     if (!request) throw missingRequest();
     const allowed = request.creator_id === user.id || (request.submitted_at !== null &&
-      (user.roles.includes('ADMIN') || (user.roles.includes('APPROVER') && user.approverDepartmentIds.includes(request.department_id))));
+      (user.roles.includes('CISO') || (user.roles.includes('APPROVER') && user.approverDepartmentIds.includes(request.department_id))));
     if (!allowed) throw missingRequest();
     const decisions = request.decisions ?? [];
     const latest = decisions.at(-1);

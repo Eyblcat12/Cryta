@@ -4,7 +4,7 @@ import type { AuthUser } from '../src/common/auth-user';
 import { redactAuditMetadata } from '../src/audit/audit-redaction';
 import { AuditController } from '../src/audit/audit.controller';
 
-const admin: AuthUser = { id: 'admin-1', email: 'admin@example.test', displayName: 'Admin', departmentId: 'dept-1', tokenVersion: 1, roles: ['ADMIN'], approverDepartmentIds: [], mustChangePassword: false };
+const admin: AuthUser = { id: 'admin-1', email: 'admin@example.test', displayName: 'Admin', departmentId: 'dept-1', tokenVersion: 1, roles: ['CISO'], approverDepartmentIds: [], mustChangePassword: false };
 
 describe('audit metadata redaction', () => {
   it('removes nested credentials while preserving safe context', () => {

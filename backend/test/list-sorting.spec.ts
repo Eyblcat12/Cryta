@@ -11,6 +11,7 @@ import { UsersService } from '../src/users/users.service';
 const user: AuthUser = { id: 'owner', roles: ['USER'], email: 'owner@example.test', displayName: 'Owner',
   departmentId: 'own-department', tokenVersion: 1, approverDepartmentIds: [], mustChangePassword: false };
 const admin: AuthUser = { ...user, roles: ['ADMIN'] };
+const ciso: AuthUser = { ...user, roles: ['CISO'] };
 
 function setup() {
   const query = vi.fn(async (sql: string, _values?: unknown[]) => ({ rows: sql.includes('COUNT(*)') ? [{ total: 620 }] : [] }));
@@ -23,7 +24,7 @@ describe('server list ordering and filter boundaries', () => {
   const targets = ['assets', 'requests', 'users', 'audit', 'notifications'] as const;
   function list(services: ReturnType<typeof setup>, target: typeof targets[number], params: Record<string, string>) {
     if (target === 'users') return services.users.listPage(admin, params);
-    if (target === 'audit') return services.audit.list(admin, params);
+    if (target === 'audit') return services.audit.list(ciso, params);
     if (target === 'notifications') return services.notifications.list(user.id, params);
     return services[target].list(user, params);
   }
@@ -67,7 +68,7 @@ describe('server list ordering and filter boundaries', () => {
 
   it('applies an audit filter even when the caller omits page parameters', async () => {
     const services = setup();
-    const result = await services.audit.list(admin, { action: 'REVOKED', sortBy: 'actor', sortOrder: 'asc' });
+    const result = await services.audit.list(ciso, { action: 'REVOKED', sortBy: 'actor', sortOrder: 'asc' });
     expect(result).toEqual({ items: [], total: 620, page: 1, pageSize: 25 });
     expect(services.query.mock.calls[0][1]).toEqual(['%REVOKED%']);
     expect(services.query.mock.calls[1][0]).toContain('WHERE a.action ILIKE $1 ORDER BY u.display_name ASC NULLS LAST, a.id ASC');
@@ -76,7 +77,7 @@ describe('server list ordering and filter boundaries', () => {
 
   it('rejects repeated audit filters even without page parameters', async () => {
     const services = setup();
-    await expect(services.audit.list(admin, { action: ['LOGIN'] } as unknown as Record<string, string>)).rejects.toMatchObject({ status: 400 });
+    await expect(services.audit.list(ciso, { action: ['LOGIN'] } as unknown as Record<string, string>)).rejects.toMatchObject({ status: 400 });
     expect(services.query).not.toHaveBeenCalled();
   });
 
@@ -96,7 +97,7 @@ describe('server list ordering and filter boundaries', () => {
     const services = setup();
     await expect(services.assets.list(user)).resolves.toEqual([]);
     await expect(services.requests.list(user)).resolves.toEqual([]);
-    await expect(services.audit.list(admin, { limit: '50' })).resolves.toEqual([]);
+    await expect(services.audit.list(ciso, { limit: '50' })).resolves.toEqual([]);
     await expect(services.notifications.list(user.id)).resolves.toEqual([]);
   });
 });

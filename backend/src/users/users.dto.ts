@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ArrayMinSize, IsArray, IsEmail, IsIn, IsInt, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { UUID_LIKE } from '../common/uuid-like.pipe';
 
-const roleCodes = ['USER', 'APPROVER', 'ADMIN'] as const;
+const roleCodes = ['USER', 'APPROVER', 'CISO', 'ADMIN'] as const;
 const statuses = ['ACTIVE', 'INACTIVE', 'LOCKED'] as const;
 
 export class InviteUserDto {

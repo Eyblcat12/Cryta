@@ -31,15 +31,20 @@ describe('workspaceView', () => {
 
 describe('canOpenView', () => {
   it('allows shared routes for every role', () => {
-    for (const role of ['USER', 'APPROVER', 'ADMIN'] as const) {
+    for (const role of ['USER', 'APPROVER', 'CISO', 'ADMIN'] as const) {
       expect(canOpenView(role, 'dashboard')).toBe(true);
       expect(canOpenView(role, 'notifications')).toBe(true);
-      expect(canOpenView(role, 'assets')).toBe(true);
+      expect(canOpenView(role, 'assets')).toBe(role !== 'ADMIN');
     }
   });
 
   it('enforces the role matrix for privileged pages', () => {
     expect(canOpenView('ADMIN', 'users')).toBe(true);
+    expect(canOpenView('CISO', 'users')).toBe(false);
+    expect(canOpenView('CISO', 'audit')).toBe(true);
+    expect(canOpenView('CISO', 'policies')).toBe(true);
+    expect(canOpenView('ADMIN', 'audit')).toBe(false);
+    expect(canOpenView('ADMIN', 'policies')).toBe(false);
     expect(canOpenView('USER', 'users')).toBe(false);
     expect(canOpenView('APPROVER', 'approvals')).toBe(true);
     expect(canOpenView('ADMIN', 'approvals')).toBe(false);

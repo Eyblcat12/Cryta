@@ -22,7 +22,7 @@ CREATE TABLE roles (
   code VARCHAR(50) NOT NULL UNIQUE,
   name VARCHAR(255) NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT ck_roles_code CHECK (code IN ('USER', 'APPROVER', 'ADMIN')),
+  CONSTRAINT ck_roles_code CHECK (code IN ('USER', 'APPROVER', 'CISO', 'ADMIN')),
   CONSTRAINT ck_roles_name CHECK (BTRIM(name) <> '')
 );
 
@@ -92,28 +92,25 @@ CREATE TABLE approver_scopes (
   PRIMARY KEY (user_id, department_id)
 );
 
--- ADMIN và APPROVER là hai nhiệm vụ loại trừ nhau trong phạm vi MVP.
-CREATE FUNCTION enforce_role_separation()
-RETURNS TRIGGER LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION public.enforce_role_separation()
+RETURNS TRIGGER LANGUAGE plpgsql AS $sod$
 DECLARE
-  v_new_role VARCHAR(50);
+  new_code text;
 BEGIN
-  SELECT code INTO v_new_role FROM roles WHERE id = NEW.role_id;
-  IF v_new_role = 'ADMIN' AND EXISTS (
-    SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-    WHERE ur.user_id = NEW.user_id AND r.code = 'APPROVER'
-  ) THEN
-    RAISE EXCEPTION 'SOD_ROLE_CONFLICT: ADMIN cannot also be APPROVER';
-  END IF;
-  IF v_new_role = 'APPROVER' AND EXISTS (
-    SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-    WHERE ur.user_id = NEW.user_id AND r.code = 'ADMIN'
-  ) THEN
-    RAISE EXCEPTION 'SOD_ROLE_CONFLICT: APPROVER cannot also be ADMIN';
+  SELECT code INTO new_code FROM public.roles WHERE id = NEW.role_id;
+  IF new_code IN ('ADMIN', 'CISO', 'APPROVER') THEN
+    PERFORM 1 FROM public.users WHERE id = NEW.user_id FOR NO KEY UPDATE;
+    IF EXISTS (
+      SELECT 1 FROM public.user_roles ur JOIN public.roles r ON r.id = ur.role_id
+      WHERE ur.user_id = NEW.user_id AND r.code IN ('ADMIN', 'CISO', 'APPROVER') AND r.code <> new_code
+        AND (TG_OP = 'INSERT' OR (ur.user_id, ur.role_id) <> (OLD.user_id, OLD.role_id))
+    ) THEN
+      RAISE EXCEPTION 'SOD_ROLE_CONFLICT: conflicting privileged roles' USING ERRCODE = '23514';
+    END IF;
   END IF;
   RETURN NEW;
 END;
-$$;
+$sod$;
 CREATE TRIGGER trg_user_roles_sod
 BEFORE INSERT OR UPDATE ON user_roles
 FOR EACH ROW EXECUTE FUNCTION enforce_role_separation();
@@ -221,11 +218,13 @@ CREATE TABLE requests (
   status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
   reason TEXT NOT NULL,
   emergency BOOLEAN NOT NULL DEFAULT FALSE,
+  emergency_revocation BOOLEAN NOT NULL DEFAULT FALSE,
   requested_parameters JSONB NOT NULL DEFAULT '{}'::JSONB,
   version INTEGER NOT NULL DEFAULT 1,
   submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   completed_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT ck_emergency_revocation CHECK (NOT emergency_revocation OR (emergency AND request_type = 'REVOKE')),
   CONSTRAINT ck_requests_type CHECK (request_type IN ('CREATE', 'RENEW', 'REVOKE')),
   CONSTRAINT ck_requests_status CHECK (
     status IN ('PENDING', 'APPROVED', 'REJECTED', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED', 'RECONCILIATION_REQUIRED')

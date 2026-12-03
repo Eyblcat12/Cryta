@@ -158,7 +158,7 @@ export function AppShell({ context, theme, setTheme, mobileNav, setMobileNav, ro
               <NavLink to="/requests" end={context.view==='request-new'} className={({isActive})=>`nav-item ${isActive?'nav-item-active':''}`}>
                 <FileText size={19} /> Yêu cầu <span className="nav-count nav-count-warn">{navPendingRequestCount??'—'}</span>
               </NavLink>
-              {!user.roles.includes('ADMIN')&&<NavLink to="/requests/new" className={({isActive})=>`nav-item ${isActive?'nav-item-active':''}`}>
+              {!user.roles.some(granted => granted === 'ADMIN' || granted === 'CISO')&&<NavLink to="/requests/new" className={({isActive})=>`nav-item ${isActive?'nav-item-active':''}`}>
                 <Plus size={19} /> Tạo yêu cầu
               </NavLink>}
             </>}
@@ -166,25 +166,30 @@ export function AppShell({ context, theme, setTheme, mobileNav, setMobileNav, ro
               <NavLink to="/assets" className={({isActive})=>`nav-item ${isActive?'nav-item-active':''}`}>
                 <KeyRound size={19} /> Tài sản trong phạm vi
               </NavLink>
-              {!user.roles.includes('ADMIN')&&<NavLink to="/approvals" end className={({isActive})=>`nav-item ${isActive?'nav-item-active':''}`}>
+              {!user.roles.some(granted => granted === 'ADMIN' || granted === 'CISO')&&<NavLink to="/approvals" end className={({isActive})=>`nav-item ${isActive?'nav-item-active':''}`}>
                 <ClipboardList size={19} /> Hàng chờ phê duyệt <span className="nav-count nav-count-warn">{navPendingRequestCount??'—'}</span>
               </NavLink>}
               <NavLink to="/approvals/history" className={({isActive})=>`nav-item ${isActive?'nav-item-active':''}`}>
                 <FileText size={19} /> Lịch sử quyết định
               </NavLink>
             </>}
-            {role === 'ADMIN' && <>
+            {role === 'CISO' && <>
               <NavLink to="/assets" className={({isActive})=>`nav-item ${isActive?'nav-item-active':''}`}>
                 <Database size={19} /> Tài sản toàn hệ thống <span className="nav-count">{navAssetCount??'—'}</span>
               </NavLink>
               <NavLink to="/policies" className={({isActive})=>`nav-item ${isActive?'nav-item-active':''}`}>
                 <Settings size={19} /> Chính sách
               </NavLink>
-              <NavLink to="/users" className={({isActive})=>`nav-item ${isActive?'nav-item-active':''}`}>
-                <Users size={19} /> Người dùng &amp; vai trò
+              <NavLink to="/requests" className={({isActive})=>isActive?'nav-item nav-item-active':'nav-item'}>
+                <FileText size={19} /> Yêu cầu thu hồi
               </NavLink>
               <NavLink to="/audit" className={({isActive})=>`nav-item ${isActive?'nav-item-active':''}`}>
                 <ClipboardList size={19} /> Audit Log
+              </NavLink>
+            </>}
+            {role === 'ADMIN' && <>
+              <NavLink to="/users" className={({isActive})=>isActive?'nav-item nav-item-active':'nav-item'}>
+                <Users size={19} /> Người dùng &amp; vai trò
               </NavLink>
               <NavLink to="/operations/email" className={({isActive})=>`nav-item ${isActive?'nav-item-active':''}`}>
                 <Send size={19} /> Vận hành email

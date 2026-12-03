@@ -38,8 +38,8 @@ import { listOrder } from '../common/list-order';
 
   private async createAccount(admin:AuthUser,dto:InviteUserDto,temporaryPassword?:string){
     this.assertAdmin(admin);
-    if(dto.roles.includes('ADMIN')&&dto.roles.includes('APPROVER')){
-      throw new ConflictException({code:'SOD_ROLE_CONFLICT',message:'Một tài khoản không thể đồng thời là Admin và Approver.'});
+    if(new Set(dto.roles.filter(role => role !== 'USER')).size > 1){
+      throw new ConflictException({code:'SOD_ROLE_CONFLICT',message:'Một tài khoản chỉ được giữ một trong ba vai trò ADMIN, CISO và APPROVER.'});
     }
     const displayName=dto.displayName.trim();
     if(displayName.length<2)throw new BadRequestException({code:'USER_NAME_INVALID',message:'Tên hiển thị phải có ít nhất hai ký tự.'});
@@ -119,7 +119,7 @@ import { listOrder } from '../common/list-order';
       client.release();
     }
   }
-  async access(admin:AuthUser,id:string,dto:UpdateUserAccessDto){this.assertAdmin(admin);if(dto.roles.includes('ADMIN')&&dto.roles.includes('APPROVER'))throw new ConflictException({code:'SOD_ROLE_CONFLICT',message:'Một tài khoản không thể đồng thời là Admin và Approver.'});const client=await this.pool.connect();try{await client.query('BEGIN');await this.lockAdministration(client,admin);if(!(await client.query('SELECT 1 FROM users WHERE id=$1 FOR UPDATE',[id])).rowCount)throw new NotFoundException({code:'USER_NOT_FOUND',message:'Không tìm thấy người dùng.'});if(!dto.roles.includes('ADMIN'))await this.assertAnotherActiveAdmin(client,id);await client.query('DELETE FROM approver_scopes WHERE user_id=$1',[id]);await client.query('DELETE FROM user_roles WHERE user_id=$1',[id]);await this.replaceAccess(client,id,dto.roles,dto.approverDepartmentIds,admin.id);await client.query('UPDATE users SET token_version=token_version+1 WHERE id=$1',[id]);await client.query(`UPDATE auth_sessions SET revoked_at=COALESCE(revoked_at,NOW()) WHERE user_id=$1`,[id]);await this.audit(client,admin.id,'USER_ACCESS_CHANGED',id,{roles:dto.roles,scopes:dto.approverDepartmentIds});await client.query('COMMIT');return{updated:true}}catch(e){await client.query('ROLLBACK');throw e}finally{client.release()}}
+  async access(admin:AuthUser,id:string,dto:UpdateUserAccessDto){this.assertAdmin(admin);if(new Set(dto.roles.filter(role => role !== 'USER')).size > 1)throw new ConflictException({code:'SOD_ROLE_CONFLICT',message:'Một tài khoản chỉ được giữ một trong ba vai trò ADMIN, CISO và APPROVER.'});const client=await this.pool.connect();try{await client.query('BEGIN');await this.lockAdministration(client,admin);if(!(await client.query('SELECT 1 FROM users WHERE id=$1 FOR UPDATE',[id])).rowCount)throw new NotFoundException({code:'USER_NOT_FOUND',message:'Không tìm thấy người dùng.'});if(!dto.roles.includes('ADMIN'))await this.assertAnotherActiveAdmin(client,id);await client.query('DELETE FROM approver_scopes WHERE user_id=$1',[id]);await client.query('DELETE FROM user_roles WHERE user_id=$1',[id]);await this.replaceAccess(client,id,dto.roles,dto.approverDepartmentIds,admin.id);await client.query('UPDATE users SET token_version=token_version+1 WHERE id=$1',[id]);await client.query(`UPDATE auth_sessions SET revoked_at=COALESCE(revoked_at,NOW()) WHERE user_id=$1`,[id]);await this.audit(client,admin.id,'USER_ACCESS_CHANGED',id,{roles:dto.roles,scopes:dto.approverDepartmentIds});await client.query('COMMIT');return{updated:true}}catch(e){await client.query('ROLLBACK');throw e}finally{client.release()}}
   async lockAdministration(client:PoolClient,admin:AuthUser){
     this.assertAdmin(admin);
     await this.lockUserAdministration(client);

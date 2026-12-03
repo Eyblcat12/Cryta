@@ -23,7 +23,7 @@ describe('personal projections and granted read scopes',()=>{
   });
   it('preserves granted scope when personal projection is absent or false; URL role cannot grant access',async()=>{
     const {query,servicePool}=pool();const assets=new AssetsService(servicePool);const requests=new RequestsService(servicePool,{} as NotificationsService);
-    await assets.list({...user,roles:['ADMIN','USER']},{page:'1',ownedOnly:'false'});expect(query.mock.calls[0][1]).toEqual([]);
+    await assets.list({...user,roles:['CISO','USER']},{page:'1',ownedOnly:'false'});expect(query.mock.calls[0][1]).toEqual([]);
     query.mockClear();await assets.list({...user,roles:['APPROVER','USER']},{page:'1',role:'ADMIN'});expect(query.mock.calls[0][1]).toEqual([['scope']]);expect(query.mock.calls[0][0]).toContain('a.department_id = ANY($1::uuid[])');
     query.mockClear();await requests.list({...user,roles:['APPROVER','USER']},{page:'1',createdByMe:'false'});expect(query.mock.calls[0][1]).toEqual([['scope']]);expect(query.mock.calls[0][0]).toContain('r.department_id = ANY($1::uuid[])');
   });

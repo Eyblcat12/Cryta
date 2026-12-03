@@ -47,8 +47,8 @@ async function main(options){
   await test('Migrator LOGIN can SET ROLE to a NOLOGIN owner and apply all published migrations',async()=>{
    assert.equal((await sql("SELECT has_database_privilege($1,current_database(),'CREATE') AS allowed",[roles.owner])).rows[0].allowed,false);
    execFileSync(process.execPath,['/app/dist/database/migrate.js'],{env:{...process.env,DATABASE_URL:urlFor(roles.migrator,passwords.migrator),DATABASE_MIGRATION_OWNER_ROLE:roles.owner},stdio:['ignore','pipe','pipe'],timeout:45000});
-   const ledger=(await sql('SELECT version,checksum FROM schema_migrations ORDER BY version')).rows;assert.equal(ledger.length,27);
-   assert.equal(ledger.at(-1)?.version,'027_email_worker_status');
+   const ledger=(await sql('SELECT version,checksum FROM schema_migrations ORDER BY version')).rows;assert.equal(ledger.length,28);
+   assert.equal(ledger.at(-1)?.version,'028_ciso_role');
    const index=(await sql("SELECT pg_get_indexdef('public.idx_audit_text_trgm'::regclass) AS definition")).rows[0].definition;
    assert.ok(index.includes('crypta_extension_test.gin_trgm_ops'));
    assert.equal((await sql("SELECT pg_get_userbyid(relowner) AS owner FROM pg_class WHERE oid='schema_migrations'::regclass")).rows[0].owner,roles.owner);return{versions:ledger.map(r=>r.version),ledgerOwner:roles.owner,extensionSchema:'crypta_extension_test'};
@@ -167,7 +167,7 @@ async function main(options){
    await api('GET','/auth/me',null,successor,200);
    await api('POST','/auth/logout',null,original,200);
    const denied=await api('POST','/auth/refresh',null,successor,401);
-   sessions.user=await login('dev.nguyen@congty.com');sessions.admin=await login('admin@congty.com');sessions.approver=await login('it.manager@congty.com');return{refreshAfterLogout:denied.status,logoutUsedRotatedCookie:true};
+   sessions.user=await login('dev.nguyen@congty.com');sessions.admin=await login('admin@congty.com');sessions.ciso=await login('ciso@congty.com');sessions.approver=await login('it.manager@congty.com');return{refreshAfterLogout:denied.status,logoutUsedRotatedCookie:true};
   });
   await test('HTTP audit correlates successes and denials without retaining submitted secrets or guessing an actor',async()=>{
    const marker='private-audit-'+crypto.randomBytes(12).toString('hex');
@@ -180,7 +180,7 @@ async function main(options){
     const rows=(await sql("SELECT actor_id,actor_type,action,entity_id,metadata FROM audit_logs WHERE metadata->>'correlationId'=$1",[response.correlationId])).rows;
     assert.equal(rows.length,1);assert.equal(rows[0].action,action);assert.equal(rows[0].actor_id,actor);assert.equal(rows[0].actor_type,actor?'USER':'SYSTEM');
     assert(!JSON.stringify(rows).includes(marker));
-    const found=(await api('GET','/audit-logs?correlationId='+response.correlationId,null,sessions.admin,200)).data;
+    const found=(await api('GET','/audit-logs?correlationId='+response.correlationId,null,sessions.ciso,200)).data;
     assert.equal(found.total,1);assert.equal(found.items[0].correlationId,response.correlationId);
    }
    assert(!childLog.includes(marker));
@@ -329,7 +329,7 @@ async function main(options){
    assert.equal(cancelled.data.cancellationReason, cancelReason);
    assert.equal(cancelled.data.submittedAt, null);
    await api('GET', '/requests/' + ids[rejected], null, sessions.approver, 404);
-   const history = (await api('GET', '/assets/' + createdAsset + '/history?page=1&pageSize=25', null, sessions.admin, 200)).data;
+   const history = (await api('GET', '/assets/' + createdAsset + '/history?page=1&pageSize=25', null, sessions.ciso, 200)).data;
    assert.ok(!history.items.some(item => item.requestId === ids[rejected]));
    await api('POST', cancelPath(ids[pending]), { version: 2, reason: cancelReason }, sessions.user, 201);
    return { submitStatuses: attempts.map(r => r.status), privateCancellation: true };
@@ -398,15 +398,15 @@ async function main(options){
    }finally{await sql('DROP TRIGGER runtime_test_audit_failure ON audit_logs; DROP FUNCTION runtime_test_reject_audit()');}return{rowsBefore:before,rowsAfter:await counts(),failureAuditSurvivedRollback:true};
   });
   await test('Policy append concurrency commits one version and keeps published rows immutable',async()=>{
-   const body={expectedVersion:policy.version,algorithm:'RSA',minimumKeySize:2048,maximumValidityDays:90,warningDays:[30,7,1]};const pairs=await Promise.all([api('POST',`/policies/${policy.policyId}/versions`,body,sessions.admin),api('POST',`/policies/${policy.policyId}/versions`,body,sessions.admin)]);assert.deepEqual(pairs.map(r=>r.status).sort(),[201,409]);return{statuses:pairs.map(r=>r.status)};
+   const body={expectedVersion:policy.version,algorithm:'RSA',minimumKeySize:2048,maximumValidityDays:90,warningDays:[30,7,1]};const pairs=await Promise.all([api('POST',`/policies/${policy.policyId}/versions`,body,sessions.ciso),api('POST',`/policies/${policy.policyId}/versions`,body,sessions.ciso)]);assert.deepEqual(pairs.map(r=>r.status).sort(),[201,409]);return{statuses:pairs.map(r=>r.status)};
   });
   await test('Policy lifecycle is Admin-only and commits an initial version, then rejects a stale deactivation',async()=>{
-   const list=async()=> (await api('GET','/policies/admin',null,sessions.admin,200)).data;
+   const list=async()=> (await api('GET','/policies/admin',null,sessions.ciso,200)).data;
    const body={code:` runtime_${suffix} `,name:'Runtime lifecycle',algorithm:'RSA',minimumKeySize:2048,maximumValidityDays:90,warningDays:[7,1]};
    const code=body.code.trim().toUpperCase(),initialCount=(await list()).length;
    await api('GET','/policies/admin',null,sessions.user,403);
    await api('POST','/policies',body,sessions.user,403);
-   const copies=await Promise.all([api('POST','/policies',body,sessions.admin),api('POST','/policies',body,sessions.admin)]);
+   const copies=await Promise.all([api('POST','/policies',body,sessions.ciso),api('POST','/policies',body,sessions.ciso)]);
    assert.deepEqual(copies.map(item=>item.status).sort(),[201,409]);
    const root=copies.find(item=>item.status===201).data;
    assert.equal(root.code,code);assert.equal(root.latest.version,1);assert.equal(root.effectiveVersion,1);
@@ -414,18 +414,18 @@ async function main(options){
    await api('GET',history,null,sessions.user,403);
    await api('PATCH',stop,{expectedVersion:1},sessions.user,403);
    const update={expectedVersion:1,algorithm:body.algorithm,minimumKeySize:3072,maximumValidityDays:60,warningDays:[14,1]};
-   const second=(await api('POST',history,update,sessions.admin,201)).data;
+   const second=(await api('POST',history,update,sessions.ciso,201)).data;
    const current=await list();assert.equal(current.length,initialCount+1);
    const summary=current.find(item=>item.id===root.id);
    assert.equal(summary.effectiveVersion,2);assert.equal(Date.parse(summary.effectiveFrom),Date.parse(second.effectiveFrom));
-   const stale=await api('PATCH',stop,{expectedVersion:1},sessions.admin,409);
+   const stale=await api('PATCH',stop,{expectedVersion:1},sessions.ciso,409);
    assert.equal(stale.data.error.code,'VERSION_CONFLICT');
-   const versions=(await api('GET',history,null,sessions.admin,200)).data;
+   const versions=(await api('GET',history,null,sessions.ciso,200)).data;
    assert.deepEqual(versions.map(item=>[item.version,item.configuration.minimum_key_size]),[[2,3072],[1,2048]]);
-   const competing=await Promise.all([api('POST',history,{...update,expectedVersion:2},sessions.admin),api('PATCH',stop,{expectedVersion:2},sessions.admin)]);
+   const competing=await Promise.all([api('POST',history,{...update,expectedVersion:2},sessions.ciso),api('PATCH',stop,{expectedVersion:2},sessions.ciso)]);
    assert.equal(competing.filter(item=>item.status===409).length,1);
    const winner=(await list()).find(item=>item.id===root.id);
-   if(winner.active){assert.equal(winner.latest.version,3);await api('PATCH',stop,{expectedVersion:3},sessions.admin,200);}
+   if(winner.active){assert.equal(winner.latest.version,3);await api('PATCH',stop,{expectedVersion:3},sessions.ciso,200);}
    else assert.equal(winner.latest.version,2);
    const stopped=(await list()).find(item=>item.id===root.id);
    assert.equal(stopped.active,false);assert.equal(stopped.effectiveVersion,null);assert.equal(stopped.effectiveFrom,null);
@@ -434,10 +434,10 @@ async function main(options){
    return { duplicateStatuses:copies.map(item=>item.status),raceStatuses:competing.map(item=>item.status),policyCount:current.length,versionCount:stopped.latest.version,actions };
   });
   await test('Policy deactivation hides the picker option, preserves submitted work and allows revocation',async()=>{
-   const root=(await api('POST','/policies',{code:`INACTIVE_${suffix}`,name:'Deactivation verification',algorithm:'RSA',minimumKeySize:2048,maximumValidityDays:90,warningDays:[7]},sessions.admin,201)).data;
+   const root=(await api('POST','/policies',{code:`INACTIVE_${suffix}`,name:'Deactivation verification',algorithm:'RSA',minimumKeySize:2048,maximumValidityDays:90,warningDays:[7]},sessions.ciso,201)).data;
    const body={type:'CREATE',policyVersionId:root.latest.id,reason:'Submitted before policy deactivation',parameters:{assetType:'KEY'}};
    const pending=(await api('POST','/requests',body,sessions.user,201)).data;
-   await api('PATCH',`/policies/${root.id}/deactivate`,{expectedVersion:1},sessions.admin,200);
+   await api('PATCH',`/policies/${root.id}/deactivate`,{expectedVersion:1},sessions.ciso,200);
    const available=(await api('GET','/policies',null,sessions.user,200)).data;
    assert(!available.some(item=>item.policyId===root.id));
    await api('POST','/requests',body,sessions.user,404);
@@ -451,12 +451,12 @@ async function main(options){
    await api('POST',`/requests/${revoke.id}/decision`,{decision:'APPROVED',version:String(revoke.version)},sessions.approver,201);
    await pollRequest(revoke.id);
    assert.equal((await sql('SELECT status FROM crypto_assets WHERE id=$1',[asset.id])).rows[0].status,'REVOKED');
-   const history=(await api('GET',`/policies/${root.id}/versions`,null,sessions.admin,200)).data;
+   const history=(await api('GET',`/policies/${root.id}/versions`,null,sessions.ciso,200)).data;
    assert.deepEqual(history,[root.latest]);
    return { provisionedVersion:asset.policy_version_id,newCreateBlocked:true,newRenewBlocked:true,revocationCompleted:true,historyPreserved:true };
   });
   await test('A waiting CREATE validates against the version published while it was waiting for the policy lock',async()=>{
-   const root=(await api('POST','/policies',{code:`POLICY_LOCK_${suffix}`,name:'Policy lock verification',algorithm:'RSA',minimumKeySize:2048,maximumValidityDays:90,warningDays:[]},sessions.admin,201)).data;
+   const root=(await api('POST','/policies',{code:`POLICY_LOCK_${suffix}`,name:'Policy lock verification',algorithm:'RSA',minimumKeySize:2048,maximumValidityDays:90,warningDays:[]},sessions.ciso,201)).data;
    const publisher=await admin.connect();
    let request;
    try{
@@ -484,11 +484,11 @@ async function main(options){
   });
   await test('Policy creation and deactivation roll back if their audit insert fails',async()=>{
    const body={code:`ROLLBACK_${suffix.toUpperCase()}`,name:'Policy audit rollback',algorithm:'AES',minimumKeySize:256,maximumValidityDays:90,warningDays:[]};
-   const root=(await api('POST','/policies',{...body,code:`STOP_ROLLBACK_${suffix}`},sessions.admin,201)).data;
+   const root=(await api('POST','/policies',{...body,code:`STOP_ROLLBACK_${suffix}`},sessions.ciso,201)).data;
    await sql("CREATE FUNCTION public.runtime_test_reject_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action IN ('POLICY_CREATED','POLICY_DEACTIVATED') THEN RAISE EXCEPTION 'RUNTIME_TEST_AUDIT_FAILURE'; END IF; RETURN NEW; END $$; CREATE TRIGGER runtime_test_audit_failure BEFORE INSERT ON audit_logs FOR EACH ROW EXECUTE FUNCTION runtime_test_reject_audit()");
    try{
-    await api('POST','/policies',body,sessions.admin,500);
-    await api('PATCH',`/policies/${root.id}/deactivate`,{expectedVersion:1},sessions.admin,500);
+    await api('POST','/policies',body,sessions.ciso,500);
+    await api('PATCH',`/policies/${root.id}/deactivate`,{expectedVersion:1},sessions.ciso,500);
     const found=(await sql('SELECT code,is_active FROM policies WHERE code=$1 OR id=$2',[body.code,root.id])).rows;
     assert.deepEqual(found,[{code:root.code,is_active:true}]);
    }finally{await sql('DROP TRIGGER runtime_test_audit_failure ON audit_logs; DROP FUNCTION runtime_test_reject_audit()');}
@@ -648,7 +648,9 @@ async function main(options){
    }
   });
   await test('Dashboard, asset/history, audit, notification and operations metrics reads are available under runtime',async()=>{
-   for(const endpoint of ['/dashboard?role=ADMIN','/users?page=1&pageSize=25','/audit-logs?page=1&pageSize=25','/notifications/status','/notifications/delivery-issues?page=1&pageSize=25'])await api('GET',endpoint,null,sessions.admin,200);
+   for(const endpoint of ['/dashboard?role=ADMIN','/users?page=1&pageSize=25','/notifications/status','/notifications/delivery-issues?page=1&pageSize=25'])await api('GET',endpoint,null,sessions.admin,200);
+   await api('GET','/audit-logs?page=1&pageSize=25',null,sessions.ciso,200);
+   await api('GET','/audit-logs?page=1&pageSize=25',null,sessions.admin,403);
    const metrics=(await api('GET','/operations/metrics',null,sessions.admin,200)).data;
    assert.equal(metrics.database.status,'connected');assert.equal(metrics.provider.mode,'MOCK');
    await api('GET',`/assets/${createdAsset}/history`,null,sessions.user,200);await api('GET','/notifications?page=1&pageSize=25',null,sessions.user,200);return{readEndpoints:8};
@@ -683,7 +685,7 @@ async function main(options){
      select:'SELECT id FROM requests WHERE reason=$1 AND department_id=ANY($2::uuid[])',values:[marker+' request',sessions.approver.user.approverDepartmentIds]},
     {endpoint:'/users',params:{search:marker,sortBy:'displayName'},session:sessions.admin,
      select:'SELECT id FROM users WHERE display_name=$1',values:[marker+' user']},
-    {endpoint:'/audit-logs',params:{action:marker,sortBy:'occurredAt'},session:sessions.admin,
+    {endpoint:'/audit-logs',params:{action:marker,sortBy:'occurredAt'},session:sessions.ciso,
      select:'SELECT id FROM audit_logs WHERE action=$1',values:[marker]},
     {endpoint:'/notifications',params:{search:marker,type:'ASSET_EXPIRING',sortBy:'createdAt'},session:sessions.user,
      select:'SELECT id FROM notifications WHERE deduplication_key LIKE $1 AND recipient_id=$2',values:[marker+':%',sessions.user.user.id]},
@@ -702,11 +704,11 @@ async function main(options){
     assert.deepEqual(collected,expected);assert.equal(new Set(collected).size,600);
     evidence.push({endpoint:fixture.endpoint,role:fixture.session.user.roles.join(','),direction,total:600,pages:7,elapsedMs:Math.round(performance.now()-started)});
    }
-   for(const [endpoint,session]of [['/assets',sessions.user],['/requests',sessions.user],['/users',sessions.admin],['/audit-logs',sessions.admin],['/notifications',sessions.user]]){
+   for(const [endpoint,session]of [['/assets',sessions.user],['/requests',sessions.user],['/users',sessions.admin],['/audit-logs',sessions.ciso],['/notifications',sessions.user]]){
     const invalid=await api('GET',endpoint+'?sortBy=id%3BDROP&page=1',null,session,400);
     assert.equal(invalid.data.error.code,'INVALID_SORT');
    }
-   const filteredAudit=(await api('GET','/audit-logs?action='+marker,null,sessions.admin,200)).data;
+   const filteredAudit=(await api('GET','/audit-logs?action='+marker,null,sessions.ciso,200)).data;
    assert.equal(filteredAudit.total,600);assert.equal(filteredAudit.items.length,25);
    await sql('ANALYZE crypto_assets; ANALYZE requests; ANALYZE users; ANALYZE audit_logs; ANALYZE notifications');
    const statements=[],measuredPool={query:async(text,values)=>{statements.push({text,values});return runtime.query(text,values)}};
@@ -718,7 +720,7 @@ async function main(options){
    await new AssetsService(measuredPool).list(sessions.user.user,{...sample,sortBy:'expiresAt',sortOrder:'desc'});
    await new RequestsService(measuredPool,null).list(sessions.approver.user,{...sample,sortBy:'submittedAt',sortOrder:'asc'});
    await new UsersService(measuredPool,null).listPage(sessions.admin.user,{...sample,sortBy:'displayName'});
-   await new AuditController(measuredPool).list(sessions.admin.user,{page:'3',pageSize:'100',action:marker,sortBy:'occurredAt'});
+   await new AuditController(measuredPool).list(sessions.ciso.user,{page:'3',pageSize:'100',action:marker,sortBy:'occurredAt'});
    await new NotificationsService(measuredPool).list(sessions.user.user.id,{...sample,sortBy:'createdAt'});
    const plans=[];
    for(const statement of statements){
@@ -744,7 +746,7 @@ async function main(options){
 
    const query = { correlationId, page: '2', pageSize: '5' };
    const route = '/audit-logs?' + new URLSearchParams(query);
-   const reply = (await api('GET', route, null, sessions.admin, 200)).data;
+   const reply = (await api('GET', route, null, sessions.ciso, 200)).data;
    assert.equal(reply.total, targets.length);
    assert.deepEqual(reply.items.map(item => String(item.id)), targets.slice(5, 10));
    assert.ok(reply.items.every(item => item.correlationId === correlationId));
@@ -753,7 +755,7 @@ async function main(options){
    const statements = [];
    const { AuditController } = require('/app/dist/audit/audit.controller.js');
    const reader = { query: async (text, values) => { statements.push({ text, values }); return runtime.query(text, values); } };
-   await new AuditController(reader).list(sessions.admin.user, query);
+   await new AuditController(reader).list(sessions.ciso.user, query);
    assert.equal(statements.length, 2);
    const explain = async client => {
     const plans = [];
@@ -786,7 +788,8 @@ async function main(options){
        baselineBuffers: buffers(baseline[index]), indexedBuffers: buffers(indexed[index]) })) };
   });
   await test('Two Admin actors concurrently disabling each other preserve one active Admin under restricted grants',async()=>{
-   const other=await login('ciso@congty.com');const count=async()=>Number((await sql("SELECT count(*)::int AS n FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE r.code='ADMIN' AND u.status='ACTIVE'")).rows[0].n);
+   await api('PUT',`/users/${newUser.id}/access`,{roles:['ADMIN'],approverDepartmentIds:[]},sessions.admin,200);
+   const other=await login(newUser.email,'ChangedRuntime@12345');const count=async()=>Number((await sql("SELECT count(*)::int AS n FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE r.code='ADMIN' AND u.status='ACTIVE'")).rows[0].n);
    assert.equal(await count(),2);
    const responses=await Promise.all([api('PATCH',`/users/${other.user.id}/status`,{status:'INACTIVE'},sessions.admin),api('PATCH',`/users/${sessions.admin.user.id}/status`,{status:'INACTIVE'},other)]);
    const statuses=responses.map(r=>r.status).sort();assert.equal(statuses[0],200);assert([401,409].includes(statuses[1]));assert.equal(await count(),1);return{statuses,activeAdmins:await count()};

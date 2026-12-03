@@ -10,7 +10,7 @@ Bản bàn giao đồ án phục vụ chạy cục bộ và bảo vệ trên tr�
 
 [Tải toàn bộ dự án từ main](https://github.com/Eyblcat12/Cryta/archive/refs/heads/main.zip), giải nén, mở Docker Desktop rồi nhấp đúp `start-crypta.cmd`. Khi các dịch vụ báo healthy, mở `http://localhost:8080`. Chạy demo bằng Docker không cần cài Node.js trên máy.
 
-[Hướng dẫn kiểm tra dành cho giảng viên](docs/GIANG_VIEN.md) có tài khoản mẫu, trình tự thử ba vai trò và vị trí báo cáo, slide, video, mã nguồn, kết quả CI. Đăng xuất trước mỗi lần đổi tài khoản trong cùng trình duyệt; các tab/cửa sổ cùng profile dùng chung phiên đăng nhập.
+[Hướng dẫn kiểm tra dành cho giảng viên](docs/GIANG_VIEN.md) có tài khoản mẫu, trình tự thử bốn vai trò và vị trí báo cáo, slide, video, mã nguồn, kết quả CI. Đăng xuất trước mỗi lần đổi tài khoản trong cùng trình duyệt; các tab/cửa sổ cùng profile dùng chung phiên đăng nhập.
 
 ## Khởi động nhanh trên Windows
 
@@ -34,11 +34,12 @@ Mật khẩu local chung: `Password@123`.
 |---|---|
 | User | `dev.nguyen@congty.com` |
 | Approver | `it.manager@congty.com` |
-| Security Admin | `admin@congty.com` |
+| CISO | `ciso@congty.com` |
+| System Admin | `admin@congty.com` |
 
 Đổi hoặc loại bỏ toàn bộ tài khoản mẫu trước khi triển khai thật.
 
-Security Admin quản lý tài khoản ở **Người dùng & vai trò**. Với cấu hình mặc định, **Thêm người dùng** cấp mật khẩu tạm phải đổi ở lần đăng nhập đầu. Khi bật luồng email tài khoản, **Mời tài khoản** gửi liên kết một lần để người nhận tự đặt mật khẩu.
+System Admin quản lý tài khoản ở **Người dùng & vai trò**. Với cấu hình mặc định, **Thêm người dùng** cấp mật khẩu tạm phải đổi ở lần đăng nhập đầu. Khi bật luồng email tài khoản, **Mời tài khoản** gửi liên kết một lần để người nhận tự đặt mật khẩu.
 
 ## Bật email SMTP thật
 

@@ -51,6 +51,31 @@ describe('expiry scan', () => {
     expect(connect).toHaveBeenCalledTimes(2); expect(release).toHaveBeenCalledOnce();
     expect(failed.mock.calls.at(-1)?.[0]).toBe('ROLLBACK');
   });
+  it('coalesces requests received during a scan into a follow-up scan', async () => {
+    let firstConnect!: () => void;
+    const first = new Promise<void>(resolve => { firstConnect = resolve; });
+    let scanStarted!: () => void;
+    const started = new Promise<void>(resolve => { scanStarted = resolve; });
+    const connect = vi.fn(async () => {
+      if (connect.mock.calls.length === 1) {
+        scanStarted();
+        await first;
+      }
+      return {
+        query: vi.fn(async (sql: string) => sql.includes('pg_try_advisory_xact_lock')
+          ? { rows: [{ locked: false }] } : { rows: [] }),
+        release: vi.fn(),
+      };
+    });
+    const scan = new ExpiryScanService({ connect } as unknown as Pool, {} as NotificationsService);
+    const running = scan.run();
+    await started;
+    await Promise.all([scan.requestScan(), scan.requestScan()]);
+    firstConnect();
+    await running;
+    expect(connect).toHaveBeenCalledTimes(2);
+  });
+
   it('starts immediately, schedules the hourly scan and stops scheduling on shutdown', async () => {
     vi.useFakeTimers();
     const scan = new ExpiryScanService({} as Pool, {} as NotificationsService);

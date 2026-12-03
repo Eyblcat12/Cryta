@@ -28,7 +28,7 @@ export class AuditController {
   @Header('Cache-Control', 'no-store')
   @ApiParam({ name: 'id', type: String, description: 'Mã sự kiện audit dạng số nguyên dương.' })
   async detail(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    requireAuditAdmin(user);
+    requireCiso(user);
     if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id) > 9_223_372_036_854_775_807n)
       throw new BadRequestException({ code: 'INVALID_AUDIT_ID', message: 'Mã sự kiện không hợp lệ.' });
     const result = await this.pool.query<Record<string, unknown>>(`SELECT a.id,a.action,a.entity_type,a.entity_id,a.outcome,a.occurred_at,
@@ -50,8 +50,8 @@ export class AuditController {
   }
 }
 
-function requireAuditAdmin(user: AuthUser) {
-  if (!user.roles.includes('ADMIN')) throw new ForbiddenException({ code: 'ADMIN_REQUIRED', message: 'Chỉ Security Admin được tra cứu Audit Log.' });
+function requireCiso(user: AuthUser) {
+  if (!user.roles.includes('CISO')) throw new ForbiddenException({ code: 'CISO_REQUIRED', message: 'Chỉ CISO được tra cứu Audit Log.' });
 }
 
 function auditChanges(action: unknown, value: unknown) {
@@ -82,7 +82,7 @@ function auditChanges(action: unknown, value: unknown) {
 }
 
 export async function listAudit(reader: Pick<Pool, 'query'>, user: AuthUser, query: Record<string, string>, maxPageSize = 100) {
-    requireAuditAdmin(user);
+    requireCiso(user);
     const parseNumber = (value: string | undefined, fallback: number, max: number) => {
       if (value === undefined) return fallback;
       if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) > max)

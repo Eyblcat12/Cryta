@@ -1,15 +1,11 @@
 import {
-Activity,
-AlertTriangle,
 ArrowRight,
 Bell,
-CalendarClock,
 Check,
 CheckCircle2,
 ChevronRight,
 ClipboardList,
 Clock3,
-Database,
 FileKey2,
 KeyRound,
 Plus,
@@ -32,7 +28,7 @@ import { useMutationGuard } from './useWorkspaceMutations';
 import { useWorkspaceMutations } from './useWorkspaceMutations';
 import { api,ApiError } from './api';
 import type { WorkspaceView } from './routes';
-import type { Asset,RequestItem } from './types';
+import type { Asset,RequestItem,UserRole } from './types';
 import { useUrlTableQuery } from './useUrlTableQuery';
 import { PageSizeSelect } from './PageSizeSelect';
 import { useResource } from './useResource';
@@ -178,9 +174,8 @@ export function ApproverDashboard({ view,refreshKey,dashboard,onOpenRequest,onRe
 
 }
 
-export function AdminDashboard({view,navigate,dashboard,refreshKey,currentUserId,accountActionsEnabled,onCreateUser,onNotify}:{view:WorkspaceView;navigate:(path:string)=>void;dashboard:Partial<DashboardData>|null|undefined;refreshKey:number;currentUserId:string;accountActionsEnabled?:boolean;onCreateUser:()=>void;onNotify:(message:string)=>void}) {
-  const openDetail=useOpenDetail(currentUserId,'ADMIN');
-  const expiredCount=Number(dashboard?.composition?.find(item=>item.label==='EXPIRED')?.value??0);const approvers=Number(dashboard?.metrics?.approver_users??0);const sodConflicts=Number(dashboard?.metrics?.sod_conflicts??0);
+export function AdminDashboard({role,view,navigate,dashboard,refreshKey,currentUserId,accountActionsEnabled,onCreateUser,onNotify}:{role:UserRole;view:WorkspaceView;navigate:(path:string)=>void;dashboard:Partial<DashboardData>|null|undefined;refreshKey:number;currentUserId:string;accountActionsEnabled?:boolean;onCreateUser:()=>void;onNotify:(message:string)=>void}) {
+  const openDetail=useOpenDetail(currentUserId,role);
   const emailIssues=Number(dashboard?.metrics?.failed_jobs??0)+Number(dashboard?.metrics?.email_reconciliation??0);
   const [testEmailOpen,setTestEmailOpen]=useState(false);
   if(view==='assets')return <><PageHeader eyebrow="Danh mục toàn tổ chức" title="Tài sản mật mã" description="Tra cứu tài sản theo quyền quản trị và mở từng bản ghi để xem vòng đời."/><AdminAssetsTable refreshKey={refreshKey} onOpen={asset=>openDetail(`/assets/${encodeURIComponent(asset.id)}`)}/></>;
@@ -189,12 +184,12 @@ export function AdminDashboard({view,navigate,dashboard,refreshKey,currentUserId
   if(view==='audit')return <><PageHeader eyebrow="Truy vết an toàn" title="Audit Log" description="Tra cứu nhật ký chỉ đọc và đối chiếu thay đổi theo mã truy vết."/>
     <Suspense fallback={<p role="status">Đang tải nhật ký…</p>}><AdminAuditTable refreshKey={refreshKey}/></Suspense></>;
   if(view==='email')return <><PageHeader eyebrow="Vận hành thông báo" title="Email cần xử lý" description="Kiểm tra thư gửi thất bại hoặc có kết quả chưa rõ trước khi xử lý tiếp." actions={<button className="secondary-button" disabled={dashboard?.services?.email!=='ENABLED'} onClick={()=>setTestEmailOpen(true)}><Send size={16}/> Gửi thử</button>}/><Suspense fallback={<p role="status">Đang tải vận hành email…</p>}><AdminEmailIssues refreshKey={refreshKey}/></Suspense>{testEmailOpen&&<TestEmailDialog onClose={()=>setTestEmailOpen(false)} onSuccess={()=>{setTestEmailOpen(false)}}/>}</>;
-  return <>
-    <section className="metric-row" aria-label="Tổng quan an toàn"><article className="metric"><div className="metric-icon"><Database size={20} /></div><div><span>Tổng tài sản</span><strong>{dashboard?.metrics?.total_assets}</strong></div><span className="metric-caption">{dashboard?.metrics?.departments??0} phòng ban</span></article><article className="metric"><div className="metric-icon metric-icon-amber"><CalendarClock size={20} /></div><div><span>Sắp hết hạn</span><strong>{dashboard?.metrics?.expiring??0}</strong></div><span className="metric-caption">Cần theo dõi</span></article><article className="metric"><div className="metric-icon metric-icon-blue"><Users size={20} /></div><div><span>Tài khoản hoạt động</span><strong>{dashboard?.metrics?.active_users??0}</strong></div><span className="metric-caption">{approvers} người phê duyệt</span></article><article className="metric"><div className="metric-icon metric-icon-amber"><AlertTriangle size={20} /></div><div><span>Email cần xử lý</span><strong>{emailIssues}</strong></div><span className="metric-trend"><Activity size={14} /> Lỗi hoặc cần đối soát</span></article></section>
-    <OverviewInsights role="ADMIN" dashboard={dashboard} />
-    <div className="admin-overview-grid"><section className="content-section compact-section"><div className="section-heading"><div><h2>Cảnh báo ưu tiên</h2><p>Các vấn đề có thể dẫn đến gián đoạn.</p></div></div><div className="admin-alert-list"><button onClick={() => navigate('/assets?status=EXPIRING_SOON')}><span className="alert-number alert-warning">{dashboard?.metrics?.expiring??'—'}</span><span><strong>Tài sản sắp hết hạn</strong><small>Trạng thái sắp hết hạn hiện tại</small></span><ChevronRight size={18} /></button><button onClick={() => navigate('/assets?status=EXPIRED')}><span className="alert-number alert-warning">{expiredCount}</span><span><strong>Tài sản đã hết hạn</strong><small>Trạng thái hết hạn hiện tại</small></span><ChevronRight size={18} /></button><button onClick={() => navigate('/operations/email')}><span className="alert-number alert-info">{emailIssues}</span><span><strong>Email cần kiểm tra</strong><small>Lỗi chắc chắn hoặc kết quả gửi chưa rõ</small></span><ChevronRight size={18} /></button></div></section><section className="content-section compact-section"><div className="section-heading"><div><h2>Trạng thái dịch vụ</h2><p>Chế độ cấu hình; không thay thế kiểm tra kết nối thực tế.</p></div></div><div className="service-list"><div><span><Database size={18} /><strong>Crypto Provider</strong></span><StatusPill label={dashboard?.services?.cryptoProvider==='HTTP'?'Đã cấu hình HTTP':'Mô phỏng'} tone={dashboard?.services?.cryptoProvider==='HTTP'?'neutral':'warning'} /></div><div><span><Bell size={18} /><strong>Email SMTP</strong></span><button className="text-button" onClick={()=>navigate('/operations/email')}>Mở vận hành <ChevronRight size={14}/></button></div><div><span><CalendarClock size={18} /><strong>Expiry Scan</strong></span><StatusPill label="Đã cấu hình định kỳ" tone="neutral" /></div></div></section></div>
-    <div className="admin-overview-grid"><section className="content-section compact-section"><div className="section-heading"><div><h2>Chính sách hiện hành</h2><p>Xem cấu hình và phát hành phiên bản tại trang Chính sách.</p></div></div><button className="secondary-button" onClick={()=>navigate('/policies')}>Mở chính sách <ChevronRight size={16}/></button></section><section className="content-section compact-section"><div className="section-heading"><div><h2>Quyền nhạy cảm</h2><p>Dữ liệu tài khoản thật.</p></div></div><div className="policy-summary"><div><span>Security Admin</span><strong>{dashboard?.metrics?.admin_users??0} người</strong></div><div><span>Approver</span><strong>{approvers} người</strong></div><div><span>Cùng giữ Admin + Approver</span><strong className={sodConflicts?'danger-text':'success-text'}>{sodConflicts} người</strong></div></div></section></div>
-  </>;
+  return <section className="metric-row" aria-label="Tổng quan quản trị">
+    <article className="metric"><div className="metric-icon metric-icon-blue"><Users size={20}/></div><div><span>Tài khoản hoạt động</span><strong>{dashboard?.metrics?.active_users ?? '—'}</strong></div></article>
+    <article className="metric"><div><span>Phòng ban hoạt động</span><strong>{dashboard?.metrics?.departments ?? '—'}</strong></div></article>
+    <article className="metric"><div><span>Giám đốc bảo mật</span><strong>{dashboard?.metrics?.ciso_users ?? '—'}</strong></div></article>
+    <article className="metric"><div><span>Email cần xử lý</span><strong>{emailIssues}</strong></div></article>
+  </section>;
 }
 
 function AdminUsersArea(props:Parameters<typeof AdminUsersTable>[0]&{navigate:(path:string)=>void}){

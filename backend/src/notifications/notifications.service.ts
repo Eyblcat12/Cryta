@@ -75,7 +75,7 @@ export class NotificationsService {
       WHERE u.id=n.recipient_id AND u.status='ACTIVE' AND ${ASSET_ALERT_RECIPIENT}
     ) LEFT JOIN requests r ON r.id=n.request_id AND (r.creator_id=n.recipient_id OR (r.submitted_at IS NOT NULL AND EXISTS(
       SELECT 1 FROM user_roles ur JOIN roles role ON role.id=ur.role_id WHERE ur.user_id=n.recipient_id
-        AND (role.code='ADMIN' OR (role.code='APPROVER' AND EXISTS(
+        AND (role.code='CISO' OR (role.code='APPROVER' AND EXISTS(
           SELECT 1 FROM approver_scopes scope WHERE scope.user_id=ur.user_id AND scope.department_id=r.department_id
         )))
     )))`;

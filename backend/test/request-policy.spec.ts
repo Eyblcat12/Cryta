@@ -40,7 +40,7 @@ describe('request creation policy', () => {
   });
 
   it('blocks admins from creating business requests', () => {
-    expect(() => assertCanCreateRequest({ ...approver, roles: ['ADMIN'] }, 'CREATE')).toThrowError(/Quản trị bảo mật/);
+    expect(() => assertCanCreateRequest({ ...approver, roles: ['ADMIN'] }, 'CREATE')).toThrowError(/Vai trò quản trị/);
   });
 
   it('allows only the owner to change an active asset', () => {

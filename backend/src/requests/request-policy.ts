@@ -116,8 +116,8 @@ export function normalizeRequestParameters(parameters: Record<string, unknown>):
 export function assertCanCreateRequest(
   user: AuthUser, type: RequestKind, targetAssetId?: string, { allowMissingTarget = false } = {},
 ) {
-  if (user.roles.includes('ADMIN')) {
-    throw new ForbiddenException({ code: 'ROLE_FORBIDDEN', message: 'Quản trị bảo mật không tạo yêu cầu nghiệp vụ.' });
+  if (user.roles.some(role => role === 'ADMIN' || role === 'CISO')) {
+    throw new ForbiddenException({ code: 'ROLE_FORBIDDEN', message: 'Vai trò quản trị không tạo yêu cầu nghiệp vụ.' });
   }
   if (type !== 'CREATE' && !targetAssetId && !allowMissingTarget) {
     throw new ConflictException({ code: 'TARGET_ASSET_REQUIRED', message: 'Gia hạn hoặc thu hồi phải có tài sản mục tiêu.' });
@@ -140,8 +140,8 @@ export function assertCanDecide(user: AuthUser, request: DecisionTarget) {
   if (!user.roles.includes('APPROVER')) {
     throw new ForbiddenException({ code: 'ROLE_FORBIDDEN', message: 'Chỉ người phê duyệt mới được đưa ra quyết định.' });
   }
-  if (user.roles.includes('ADMIN')) {
-    throw new ForbiddenException({ code: 'SOD_ROLE_CONFLICT', message: 'Quản trị bảo mật không được phê duyệt yêu cầu nghiệp vụ.' });
+  if (user.roles.some(role => role === 'ADMIN' || role === 'CISO')) {
+    throw new ForbiddenException({ code: 'SOD_ROLE_CONFLICT', message: 'Vai trò quản trị không được phê duyệt yêu cầu nghiệp vụ.' });
   }
   if (request.creatorId === user.id) {
     throw new ForbiddenException({ code: 'SOD_VIOLATION', message: 'Người tạo không được tự phê duyệt yêu cầu.' });

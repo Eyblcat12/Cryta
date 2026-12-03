@@ -6,7 +6,7 @@ import { encodeReportPdf } from '../src/reports/report-pdf';
 
 const actor: AuthUser = {
   id: 'actor', email: 'actor@example.test', displayName: 'Tên người dùng', departmentId: 'd1',
-  tokenVersion: 1, roles: ['ADMIN', 'APPROVER'], approverDepartmentIds: ['d2', 'd1'], mustChangePassword: false,
+  tokenVersion: 1, roles: ['CISO', 'APPROVER'], approverDepartmentIds: ['d2', 'd1'], mustChangePassword: false,
 };
 
 describe('Report export boundaries', () => {

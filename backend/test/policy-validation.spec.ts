@@ -8,7 +8,7 @@ import { PoliciesController, PolicyVersionDto } from '../src/policies/policies.c
 const valid = { expectedVersion: 2, algorithm: 'RSA', minimumKeySize: 2048,
   maximumValidityDays: 3650, warningDays: [30, 7, 1] };
 const admin: AuthUser = { id: 'admin', email: 'admin@example.test', displayName: 'Admin',
-  departmentId: 'department', tokenVersion: 1, roles: ['ADMIN'], approverDepartmentIds: [], mustChangePassword: false };
+  departmentId: 'department', tokenVersion: 1, roles: ['CISO'], approverDepartmentIds: [], mustChangePassword: false };
 function parse(body: Record<string, unknown>) {
   // Match the actual application boundary, rather than calling the controller
   // directly with a TypeScript cast that bypasses decorator validation.

@@ -5,7 +5,7 @@ import { StatusPill,assetStatus,requestStatus } from './WorkspaceUi';
 import type { Asset,RequestItem,RequestStatus } from './types';
 import { schedulePageTitleFocus } from './pageFocus';
 import { approvalExpired, approvalProgressLabel } from './requestApproval';
-export function AssetDetailPage({ asset, canRequest, canOpenRequests=false, onClose, onRenew, onRevoke, historyRevision=0 }: { asset: Asset; canRequest: boolean; canOpenRequests?:boolean; onClose: () => void; onRenew: () => void; onRevoke: () => void; historyRevision?:number }) {
+export function AssetDetailPage({ asset, canRequest, canOpenRequests=false, onClose, onRenew, onRevoke, onEmergencyRevoke, historyRevision=0 }: { asset: Asset; canRequest: boolean; canOpenRequests?:boolean; onClose: () => void; onRenew: () => void; onRevoke: () => void; onEmergencyRevoke?: () => void; historyRevision?:number }) {
   const canManage = canRequest && (asset.status === 'ACTIVE' || asset.status === 'EXPIRING_SOON');
   useEffect(()=>schedulePageTitleFocus(),[asset.id]);
 
@@ -34,6 +34,7 @@ export function AssetDetailPage({ asset, canRequest, canOpenRequests=false, onCl
       </div>
       <div className="drawer-footer">
         <button className="quiet-button" onClick={onClose}>Về danh sách</button>
+        {onEmergencyRevoke && <button className="danger-quiet-button" onClick={onEmergencyRevoke}><XCircle size={17}/> Thu hồi khẩn cấp</button>}
         {canManage && <button className="danger-quiet-button" onClick={onRevoke}><XCircle size={17} /> Thu hồi</button>}
         {canManage && <button className="primary-button" onClick={onRenew}><RotateCw size={17} /> Yêu cầu gia hạn</button>}
       </div>

@@ -105,7 +105,7 @@ async function main(options) {
   const scanner = new ExpiryScanService(scannerPool, notifications);
   const secondScanner = new ExpiryScanService(scannerPool, notifications);
   const id = () => crypto.randomUUID();
-  const department = id(), owner = id(), approver = id(), admin = id();
+  const department = id(), owner = id(), approver = id(), ciso = id();
   const policy = id(), originalVersion = id(), latestVersion = id();
   async function asset(code, expires, status = 'ACTIVE', policyVersion = originalVersion, assetType = 'KEY', version = 1) {
     const assetId = id();
@@ -139,9 +139,9 @@ async function main(options) {
   async function pair(assetId, suffix, type = 'ASSET_EXPIRING') {
     const rows = (await notices(assetId)).filter(row => row.type === type && row.deduplication_key.includes(`:${suffix}:`));
     assert.equal(rows.length, 6);
-    assert.deepEqual([...new Set(rows.map(row => row.recipient_id))].sort(),[owner,approver,admin].sort());
+    assert.deepEqual([...new Set(rows.map(row => row.recipient_id))].sort(),[owner,approver,ciso].sort());
     for (const row of rows) {
-      assert([owner,approver,admin].includes(row.recipient_id));
+      assert([owner,approver,ciso].includes(row.recipient_id));
       assert.equal(row.attempt_count, 0);
       assert.equal(row.deduplication_key, `${type.toLowerCase()}:${assetId}:${suffix}:${row.recipient_id}:${row.channel.toLowerCase()}`);
       assert.equal(row.delivery_status, row.channel === 'IN_APP' ? 'SENT' : 'PENDING');
@@ -163,7 +163,7 @@ async function main(options) {
       CREATE FUNCTION expiry_test_clock.now() RETURNS timestamptz LANGUAGE sql STABLE
       AS $$ SELECT current_setting('crypta.expiry_test_now')::timestamptz $$`);
     await pool.query("INSERT INTO departments(id,code,name) VALUES($1,'EXPIRY_TEST','Expiry isolated integration')", [department]);
-    for (const [userId, role] of [[owner, 'USER'], [approver, 'APPROVER'], [admin, 'ADMIN']]) {
+    for (const [userId, role] of [[owner, 'USER'], [approver, 'APPROVER'], [ciso, 'CISO']]) {
       const roleId = id();
       await pool.query('INSERT INTO roles(id,code,name) VALUES($1,$2,$2)', [roleId, role]);
       await pool.query(`INSERT INTO users(id,department_id,email,password_hash,display_name)
@@ -389,12 +389,12 @@ async function main(options) {
       }
       return { types: ['KEY', 'CERTIFICATE'], inputStatuses: ['ACTIVE', 'EXPIRING_SOON'] };
     });
-    await test('Approved owner, scoped Approver and Admin recipients each receive both channels once', async () => {
+    await test('Approved owner, scoped Approver and CISO recipients each receive both channels once', async () => {
       const recipients = (await pool.query('SELECT DISTINCT recipient_id FROM public.notifications')).rows;
-      assert.deepEqual(recipients.map(row => row.recipient_id).sort(), [owner,approver,admin].sort());
-      assert.equal((await pool.query('SELECT COUNT(*)::int AS total FROM public.notifications WHERE recipient_id=ANY($1::uuid[])', [[approver, admin]])).rows[0].total, 8);
+      assert.deepEqual(recipients.map(row => row.recipient_id).sort(), [owner,approver,ciso].sort());
+      assert.equal((await pool.query('SELECT COUNT(*)::int AS total FROM public.notifications WHERE recipient_id=ANY($1::uuid[])', [[approver, ciso]])).rows[0].total, 8);
       assert.equal((await pool.query("SELECT COUNT(*)::int AS total FROM public.notifications WHERE channel='EMAIL' AND delivery_status='PENDING'")).rows[0].total, 6);
-      return { measuredRecipientScope: 'owner-scoped-approver-admin', recipientPolicyAccepted: true,
+      return { measuredRecipientScope: 'owner-scoped-approver-ciso', recipientPolicyAccepted: true,
         smtpWorkerStarted: false, pendingEmailRows: (await pool.query("SELECT count(*)::int AS n FROM notifications WHERE channel='EMAIL'")).rows[0].n };
     });
     await test('Malformed legacy policy values cannot roll back healthy warnings or expiry transitions', async () => {
@@ -424,23 +424,23 @@ async function main(options) {
       await reset();const foreignDepartment=id(),outside=id(),inactive=id();
       await pool.query("INSERT INTO departments(id,code,name) VALUES($1,'EXPIRY_OUTSIDE','Outside scope')",[foreignDepartment]);
       await pool.query("INSERT INTO users(id,department_id,email,password_hash,display_name,status) VALUES($1,$3,'outside@expiry.example.test','fixture','Outside','ACTIVE'),($2,$3,'inactive@expiry.example.test','fixture','Inactive','INACTIVE')",[outside,inactive,department]);
-      const roles=(await pool.query("SELECT id,code FROM roles WHERE code IN ('ADMIN','APPROVER')")).rows;
-      const approverRole=roles.find(row=>row.code==='APPROVER').id,adminRole=roles.find(row=>row.code==='ADMIN').id;
-      await pool.query('INSERT INTO user_roles(user_id,role_id) VALUES($1,$3),($2,$4),($5,$3)',[outside,inactive,approverRole,adminRole,owner]);
+      const roles=(await pool.query("SELECT id,code FROM roles WHERE code IN ('CISO','APPROVER')")).rows;
+      const approverRole=roles.find(row=>row.code==='APPROVER').id,cisoRole=roles.find(row=>row.code==='CISO').id;
+      await pool.query('INSERT INTO user_roles(user_id,role_id) VALUES($1,$3),($2,$4),($5,$3)',[outside,inactive,approverRole,cisoRole,owner]);
       await pool.query('INSERT INTO approver_scopes(user_id,department_id) VALUES($1,$3),($2,$4)',[outside,owner,foreignDepartment,department]);
       try{
         const target=await asset('RECIPIENT_DEDUP',base+4*day);await scanner.run();await pair(target,'7-days');
         assert.equal((await notices(target)).filter(row=>row.recipient_id===owner).length,2);
         assert.equal((await notices(target)).filter(row=>[outside,inactive].includes(row.recipient_id)).length,0);
       }finally{await pool.query('DELETE FROM approver_scopes WHERE user_id=$1',[owner]);await pool.query('DELETE FROM user_roles WHERE user_id=$1 AND role_id=$2',[owner,approverRole]);}
-      return{ownerRoleOverlapDeduplicated:true,inactiveAdminExcluded:true,outsideApproverExcluded:true,recipientCount:3};
+      return{ownerRoleOverlapDeduplicated:true,inactiveCisoExcluded:true,outsideApproverExcluded:true,recipientCount:3};
     });
     await test('A legacy owner EMAIL key suppresses only that recipient and channel while adding missing recipients',async()=>{
       await reset();const target=await asset('LEGACY_RECIPIENT_KEY',base+4*day);
       const legacy=`asset_expiring:${target}:7-days:email`;
       await pool.query("INSERT INTO notifications(recipient_id,asset_id,type,channel,deduplication_key) VALUES($1,$2,'ASSET_EXPIRING','EMAIL',$3)",[owner,target,legacy]);
       await scanner.run();await scanner.run();const rows=await notices(target);assert.equal(rows.length,6);
-      for(const recipient of [owner,approver,admin])assert.deepEqual(rows.filter(row=>row.recipient_id===recipient).map(row=>row.channel).sort(),['EMAIL','IN_APP']);
+      for(const recipient of [owner,approver,ciso])assert.deepEqual(rows.filter(row=>row.recipient_id===recipient).map(row=>row.channel).sort(),['EMAIL','IN_APP']);
       assert.equal(rows.filter(row=>row.deduplication_key===legacy).length,1);
       assert(rows.some(row=>row.recipient_id===owner&&row.channel==='IN_APP'&&row.deduplication_key.includes(owner)));
       return{legacyOwnerEmailPreserved:true,missingOwnerInAppAdded:true,newRecipients:2,repeatsDuplicated:false};
