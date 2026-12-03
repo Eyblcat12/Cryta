@@ -1055,8 +1055,8 @@ async function main() {
         await dialog.waitFor({ state: 'hidden' });
         await page.waitForFunction(element => document.activeElement === element, await trigger.elementHandle());
         await trigger.click();
+        await dialog.getByText('Dùng mã tài khoản để đối chiếu với quản trị hệ thống.', { exact: true }).waitFor();
         assert.equal(await dialog.locator('a[href^="/users"]').count(), 0);
-        assert.ok(await dialog.getByText('Dùng mã tài khoản để đối chiếu với quản trị hệ thống.', { exact: true }).isVisible());
         assert.ok(await dialog.getByText(user.id, { exact: true }).isVisible());
         if (width === 1440) {
           const directory = await newPage({ width, height: 900 });
