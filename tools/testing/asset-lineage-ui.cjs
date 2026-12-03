@@ -62,13 +62,13 @@ module.exports = async function verifyAssetLineage({ test, call, expectStatus, c
     assert(!calls.some(value => /^(POST|PUT|PATCH|DELETE) \/(?:requests|assets)/.test(value))); assert.deepEqual(errors, []);
     return { width: mobile ? 390 : 1440, theme: mobile ? 'dark' : 'light', lineageLink: true, keyboardRequestLink: true, returnFiltersPreserved: true, businessWrites: 0, minimumHistoryGap:Math.min(...gaps) };
   });
-  await test('T18 real UI: Admin sees lineage without unavailable request links', async () => {
+  await test('T18 real UI: CISO sees asset lineage and can open recorded requests', async () => {
     const { next } = await prepare(); const { page, errors } = await newPage();
     await page.goto(new URL('/assets/' + next.id, origin).href); await uiLogin(page, 'ciso@congty.com');
     const history = page.locator('.history-timeline'); await history.locator('ol').waitFor();
-    assert.equal(await history.locator('a[href^="/requests/"]').count(), 0);
+    assert.ok(await history.locator('a[href^="/requests/"]').count() > 0);
     assert.equal(await history.locator('a[href^="/assets/"]').count(), 1); assert.deepEqual(errors, []);
-    return { role: 'ADMIN', requestLinks: 0, lineageLinks: 1 };
+    return { role: 'CISO', requestLinks: true, lineageLinks: 1 };
   });
   await test('T18 real UI: out-of-scope Approver asset hides metadata and history', async () => {
     const foreignId = 'a2222223-2222-2222-2222-222222222223';

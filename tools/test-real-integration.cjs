@@ -537,6 +537,20 @@ async function main() {
       return { routeAnimations: count, oneDocument: true, pageFocus: true, mobileKeyboardMenu: true, mobileDialog: true };
     } finally { await context.close(); }
   });
+  await test('CISO and System Admin API permissions are mutually scoped', async () => {
+    assert.deepEqual(ciso.user.roles, ['CISO']);
+    assert.deepEqual(admin.user.roles, ['ADMIN']);
+    expectStatus(await call('GET', '/audit-logs?page=1', undefined, ciso.accessToken), 200);
+    expectStatus(await call('GET', '/audit-logs?page=1', undefined, admin.accessToken), 403, 'CISO_REQUIRED');
+    expectStatus(await call('GET', '/policies/admin', undefined, ciso.accessToken), 200);
+    expectStatus(await call('GET', '/policies/admin', undefined, admin.accessToken), 403, 'CISO_REQUIRED');
+    expectStatus(await call('GET', '/users/reference-data', undefined, admin.accessToken), 200);
+    expectStatus(await call('GET', '/users/reference-data', undefined, ciso.accessToken), 403, 'ADMIN_REQUIRED');
+    const missing = '/assets/' + randomUUID() + '/revoke';
+    const body = { reason: 'Verify emergency action permission and target validation' };
+    expectStatus(await call('POST', missing, body, admin.accessToken), 403, 'CISO_REQUIRED');
+    expectStatus(await call('POST', missing, body, ciso.accessToken), 404, 'ASSET_NOT_FOUND');
+  });
   await test('T29: dashboard counters use the email channel and charts use their displayed periods', async () => {
     const dashboard = async (role, token) => expectStatus(await call('GET', `/dashboard?role=${role}`, undefined, token), 200);
     const adminSummary = async () => expectStatus(await call('GET', '/dashboard/summary?role=ADMIN', undefined, admin.accessToken), 200);
@@ -601,8 +615,8 @@ async function main() {
     }
     return { emailChannelOnly: true, ownerMonth: true, approverSevenDays: true, decisionsThirtyDays: true, adminAssetTotal: true, chartLabels: 3 };
   });
-  await test('T29: calendar trends assign midnight boundaries in the application timezone for all roles', async () => {
-    const actors = [['USER', dev], ['APPROVER', approver], ['ADMIN', admin]];
+  await test('T29: calendar trends assign midnight boundaries for each role with charts', async () => {
+    const actors = [['USER', dev], ['APPROVER', approver], ['CISO', ciso]];
     const trends = () => Promise.all(actors.map(async ([role, actor]) =>
       expectStatus(await call('GET', `/dashboard?role=${role}`, undefined, actor.accessToken), 200)));
     const bounds = JSON.parse(sql(`WITH dates AS (SELECT
