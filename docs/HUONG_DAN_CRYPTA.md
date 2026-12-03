@@ -25,9 +25,9 @@ Khi bị từ chối, mở chi tiết để đọc tên người duyệt, thời
 
 ![Chi tiết yêu cầu từ chối với người duyệt, lý do và thời điểm](images/user-request.png)
 
-Vào **Thông báo** để xem kết quả và cảnh báo tài sản. Cảnh báo sắp hết hạn và đã hết hạn gửi cho chủ sở hữu, Approver đúng phạm vi và Security Admin đủ điều kiện. Email phụ thuộc cấu hình SMTP. Quyền xem khi mở liên kết được kiểm tra lại theo phiên hiện tại. [Bằng chứng kiểm thử cảnh báo](../T27_HARDENING_2026-11-06.md)
+Vào **Thông báo** để xem kết quả và cảnh báo tài sản. Cảnh báo sắp hết hạn và đã hết hạn gửi cho chủ sở hữu, Approver đúng phạm vi và Security Admin đủ điều kiện. Email phụ thuộc cấu hình SMTP. Quyền xem khi mở liên kết được kiểm tra lại theo phiên hiện tại. [Bằng chứng kiểm thử cảnh báo](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T27_HARDENING_2026-11-06.md)
 
-Nếu thấy **Quên mật khẩu?**, nhập email và mở liên kết trong hộp thư để đặt mật khẩu mới. Màn hình tiếp nhận có cùng phản hồi với email hợp lệ về định dạng. Link đã dùng hoặc hết hạn cần yêu cầu mới. Khi luồng email chưa bật, liên hệ Security Admin. [Vòng đời lời mời và đặt lại mật khẩu](../T07_ACCOUNT_ACTIONS_2026-11-06.md)
+Nếu thấy **Quên mật khẩu?**, nhập email và mở liên kết trong hộp thư để đặt mật khẩu mới. Màn hình tiếp nhận có cùng phản hồi với email hợp lệ về định dạng. Link đã dùng hoặc hết hạn cần yêu cầu mới. Khi luồng email chưa bật, liên hệ Security Admin. [Vòng đời lời mời và đặt lại mật khẩu](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T07_ACCOUNT_ACTIONS_2026-11-06.md)
 
 ## Approver
 
@@ -55,7 +55,7 @@ Nếu thấy **Quên mật khẩu?**, nhập email và mở liên kết trong h�
 
 ![Xác nhận áp dụng biên nhận provider trên màn hình nhỏ](images/admin-provider-receipt.png)
 
-Ảnh chụp từ bản tích hợp Chrome ngày 06/11/2026 với dữ liệu giả. Bản frontend phục vụ `index-BDI-K94F.js` và `index-DIi5GvX9.css`. [Đối soát provider](../T15_PROVIDER_RECOVERY_2026-11-06.md) · [Truy vết tài sản](../T18_ASSET_LINEAGE_2026-11-06.md)
+Ảnh chụp từ bản tích hợp Chrome ngày 06/11/2026 với dữ liệu giả. Bản frontend phục vụ `index-BDI-K94F.js` và `index-DIi5GvX9.css`. [Đối soát provider](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T15_PROVIDER_RECOVERY_2026-11-06.md) · [Truy vết tài sản](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T18_ASSET_LINEAGE_2026-11-06.md)
 
 ## API và truy vết
 

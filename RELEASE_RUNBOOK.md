@@ -41,7 +41,7 @@ Diễn tập 08/11/2026 dùng phiên bản cục bộ `0.0.0-rehearsal.20261108.
 
 Ngày 09/11, script mới đạt 7/7 ca với gói `11163cd` trên Docker Desktop `linux/amd64`. Script chặn archive sai checksum, tag lạ trong từng danh mục Docker và OCI dù checksum khớp, cùng tag local đã tồn tại. Nạp đúng hai image trong 13,39 giây. Stack cách ly dùng đúng hai image, qua smoke trong 19,88 giây với `--no-build --pull never` và được dọn. [Báo cáo nạp và smoke](tools/test-artifacts/releases/0.0.0-rehearsal.20261109.scan-after-11163cd86497/archive-loader-rehearsal.json)
 
-Frontend đóng gói mặc định dùng `VITE_ROUTE_MOTION=off`. Thay đổi riêng hiệu ứng chuyển trang chỉ cần đổi image frontend tương thích với API hiện tại. Giữ digest frontend trước khi thử image khác, rồi chạy smoke URL sâu và điều hướng sau khi chuyển image. [Điều hướng và kết quả đo](IMPLEMENTATION_TRACKER.md)
+Frontend đóng gói mặc định dùng `VITE_ROUTE_MOTION=off`. Thay đổi riêng hiệu ứng chuyển trang chỉ cần đổi image frontend tương thích với API hiện tại. Giữ digest frontend trước khi thử image khác, rồi chạy smoke URL sâu và điều hướng sau khi chuyển image. [Điều hướng và kết quả đo](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/IMPLEMENTATION_TRACKER.md)
 
 ## Cấu hình Docker production
 
@@ -62,9 +62,9 @@ Nếu PostgreSQL, provider, SMTP hoặc OIDC dùng CA nội bộ, đặt `CRYPTA
 
 Khi xoay bí mật hoặc đổi CA trong cửa sổ bảo trì, cập nhật tệp và tạo lại backend bằng `docker compose --env-file $taskConfigPath @taskComposeFiles up -d --no-deps --force-recreate --wait backend`. Nginx tra lại tên `backend` qua DNS nội bộ Docker khi địa chỉ thay đổi. Chạy lại smoke qua HTTPS sau khi backend báo healthy.
 
-Nginx trong image frontend ghi `nginx.access` dạng JSON. Dùng `correlationId` để tra log API và audit. Khi backend chưa trả mã, dùng `proxyRequestId`, thời điểm và trạng thái upstream để khoanh vùng sự cố. Kiểm cấu hình log của ingress TLS và hệ thống thu thập riêng trên máy đích. Lưu `audit.http_failure_not_persisted` ở đích độc lập với PostgreSQL và thử khả năng truy xuất trong diễn tập mất DB. [Bằng chứng T21](T21_AUDIT_CORRELATION_2026-11-06.md)
+Nginx trong image frontend ghi `nginx.access` dạng JSON. Dùng `correlationId` để tra log API và audit. Khi backend chưa trả mã, dùng `proxyRequestId`, thời điểm và trạng thái upstream để khoanh vùng sự cố. Kiểm cấu hình log của ingress TLS và hệ thống thu thập riêng trên máy đích. Lưu `audit.http_failure_not_persisted` ở đích độc lập với PostgreSQL và thử khả năng truy xuất trong diễn tập mất DB. [Bằng chứng T21](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T21_AUDIT_CORRELATION_2026-11-06.md)
 
-Khi API khởi động thất bại, tra `message.event` và `message.code` trong log JSON. Lỗi chung dùng `application.startup_failed`. Kiểm SMTP thất bại giữ sự kiện `email.smtp_verify_failed`. Nếu mã chỉ tới migration, đối chiếu ledger bằng công cụ vận hành. [Hợp đồng migration](DATABASE_MIGRATIONS.md) · [Diễn tập log khởi động](T21_AUDIT_CORRELATION_2026-11-06.md#log-khởi-động-ngày-10112026)
+Khi API khởi động thất bại, tra `message.event` và `message.code` trong log JSON. Lỗi chung dùng `application.startup_failed`. Kiểm SMTP thất bại giữ sự kiện `email.smtp_verify_failed`. Nếu mã chỉ tới migration, đối chiếu ledger bằng công cụ vận hành. [Hợp đồng migration](DATABASE_MIGRATIONS.md) · [Diễn tập log khởi động](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T21_AUDIT_CORRELATION_2026-11-06.md#log-khởi-động-ngày-10112026)
 
 Chạy smoke từ máy operator qua điểm vào HTTPS mà người dùng sẽ truy cập. Thay URL ví dụ bằng `APP_ORIGIN` của môi trường. Nếu proxy dùng CA nội bộ, cấp CA công khai đã xác minh qua `NODE_EXTRA_CA_CERTS` trước khi chạy Node. Smoke chỉ đọc, dùng URL cố định không chứa thông tin đăng nhập và trả mã thoát khác 0 khi có lỗi.
 

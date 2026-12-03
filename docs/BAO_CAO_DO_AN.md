@@ -147,7 +147,7 @@ Hai lượt GitHub Actions của commit `54929c9` gồm push `43016090235` và P
 
 Ca mất phản hồi cố tình cho server hoàn tất ghi và cắt phản hồi trước khi client nhận. Bộ kiểm đọc DB trước và sau bước kiểm tra dữ liệu, đối chiếu request/version/audit/notification/provider, xác nhận một POST và không phát sinh tác động lặp. Đây là kiểm transaction thật, khác với việc chỉ mock lỗi mạng trên frontend.
 
-Các lượt diễn tập riêng đã kiểm backup/restore, nâng cấp, quyền runtime, lỗi worker/provider/SMTP, tick quét theo giờ và proxy khi backend đổi IP. Số đo tải dùng fixture 50.000 tài sản, 40.000 yêu cầu và 250.000 audit. Hai lượt tại mức 16 request đồng thời đạt 11/11 nhóm, mức 32 có kết quả khác nhau theo lượt. Không dùng các số này để cam kết công suất của máy khác. [Báo cáo tải](../T50_CAPACITY_2026-11-06.md) · [Lịch sử CI](CI_REMOTE_2026-11-07.md).
+Các lượt diễn tập riêng đã kiểm backup/restore, nâng cấp, quyền runtime, lỗi worker/provider/SMTP, tick quét theo giờ và proxy khi backend đổi IP. Số đo tải dùng fixture 50.000 tài sản, 40.000 yêu cầu và 250.000 audit. Hai lượt tại mức 16 request đồng thời đạt 11/11 nhóm, mức 32 có kết quả khác nhau theo lượt. Không dùng các số này để cam kết công suất của máy khác. [Báo cáo tải](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T50_CAPACITY_2026-11-06.md) · [Lịch sử CI](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/docs/CI_REMOTE_2026-11-07.md).
 
 Schema được kiểm trực tiếp có 28 bảng/234 cột/40 FK, bộ sinh ERD cho kết quả lặp lại giống nhau và giữ trang draw.io ban đầu. Cả 20 sơ đồ Mermaid render đạt. Video 57,04 giây có 12 chương, đã kiểm từng khung và phát đến cuối. [Manifest video](media/crypta-demo-manifest.json).
 

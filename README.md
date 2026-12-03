@@ -81,7 +81,7 @@ Mỗi thao tác gửi `operationId` là ID yêu cầu và header `Idempotency-Ke
 
 ## Kiến trúc chạy
 
-Điều hướng dashboard dùng client-side routing. Menu thay nội dung chính và cập nhật URL, Back/Forward hoạt động trong SPA. Các trang Admin Users, Assets, Audit, Email, User Requests và Approver Queue giữ bộ lọc, tìm kiếm và trang trong query URL. Image Docker mặc định tắt fade khi chuyển trang theo kết quả đo N6. Khi cần thử riêng, build frontend với `--build-arg VITE_ROUTE_MOTION=on`. Fade thử nghiệm tuân theo thiết lập giảm chuyển động của hệ điều hành. [Kết quả N6](IMPLEMENTATION_TRACKER.md)
+Điều hướng dashboard dùng client-side routing. Menu thay nội dung chính và cập nhật URL, Back/Forward hoạt động trong SPA. Các trang Admin Users, Assets, Audit, Email, User Requests và Approver Queue giữ bộ lọc, tìm kiếm và trang trong query URL. Image Docker mặc định tắt fade khi chuyển trang theo kết quả đo N6. Khi cần thử riêng, build frontend với `--build-arg VITE_ROUTE_MOTION=on`. Fade thử nghiệm tuân theo thiết lập giảm chuyển động của hệ điều hành.
 
 - `frontend`: React/TypeScript được Nginx phục vụ tại cổng `8080`.
 - `backend`: NestJS API nội bộ; Swagger ở `/docs` trong mạng backend hoặc khi mở cổng riêng.
@@ -90,15 +90,7 @@ Mỗi thao tác gửi `operationId` là ID yêu cầu và header `Idempotency-Ke
 
 ## Điều hướng giao diện
 
-Mới nhất06/11: [viền focus và nhãn radio](T30_FOCUS_CONTRAST_2026-11-06.md) đạt600/600 kiểm tương phản, cận thấp nhất4,64449:1; native radio keyboard12/12/hai build đạt. Chỉ CSS đổi, JavaScript giữ byte pha trước; snapshot206 file/cleanup đã kiểm. Chưa là nghiệm thu toàn WCAG hoặc T30.
-
-Pha focus trước đó: [sửa Tab thoát dialog đang gửi](T30_DIALOG_FOCUS_2026-11-06.md), before0/16→96/96 nhóm kiểm lỗi; FE131/131,180/180 fixture mỗi Edge/Chrome/Firefox,visual4/4/hai build đạt. Những suite này không chạy lại trong lượt CSS; xem báo cáo để phân biệt source/build từng pha.
-
-Pha integration06/11 trước sửa focus: [26/26 mỗi Edge/Chrome](T30_DELAYED_GET_2026-11-06.md), thêm ba race GET thật chờ PostgreSQL qua route/logout/role; backup11/11 và cleanup đạt. Trước đó có [runtime LOGIN/API19/19](T43_RUNTIME_LOGIN_2026-11-06.md), gồm cấp lại quyền/password rotation. BE186/186/build, audit0 cả ba scope và worker23/policy8/expiry13/parser3 giữ phạm vi từng pha; không chạy lại trong lượt focus. Parent Compose vẫn bootstrap local/demo; rollout runtime, T30/N6 và toàn dự án còn mở. [Tiến độ](PROJECT_PROGRESS_2026-11-05.md), [54+6 task](TASK_STATUS_2026-11-05.md); [provider/SMTP/deployment thật chưa chọn](CAU_HINH_DICH_VU_THAT.md).
-
-[Đối chiếu network Users12/12](T30_USERS_NETWORK_2026-11-06.md) bổ sung baseline fixture trước/sau routing: entry7→3 GET,503+retry14→4, không đọc bảng ngoài nhu cầu Users. [Skeleton gộp hàng](T30_SKELETON_BANDS_2026-11-06.md) không được tích hợp vì24 mẫu chưa có lợi ích performance ổn định; product giữ nguyên.
-
-Stack tích hợp có runner `./tools/test-isolated-stack.ps1` và `tools/test-real-integration.cjs`; dùng DB/volume mới riêng, localhost, SMTP tắt và provider MOCK. [Hướng dẫn](tools/testing/README.md). Docker đã hoạt động và suite thật đã chạy; stack test sau đó được dọn đúng namespace, giữ container vận hành. Chạy suite browser thật tuần tự trên cùng stack.
+Stack tích hợp có runner `./tools/test-isolated-stack.ps1` và `tools/test-real-integration.cjs`; dùng DB/volume mới riêng, localhost, SMTP tắt và provider MOCK. [Hướng dẫn](tools/testing/README.md). Chạy suite browser thật tuần tự trên cùng stack.
 
 Dashboard dùng client-side routing: sidebar và topbar được giữ nguyên, còn vùng nội dung chính thay theo URL. Vì vậy có thể bookmark, tải lại trực tiếp và dùng Back/Forward cho các trang như `/dashboard`, `/assets`, `/requests`, `/approvals`, `/policies`, `/users`, `/audit`, `/operations/email` và `/notifications`. Quyền ở frontend chỉ kiểm soát trải nghiệm; API vẫn là nơi quyết định quyền và phạm vi dữ liệu thật. Nginx đã cấu hình SPA fallback về `index.html` cho deep link, còn `/api/` tiếp tục được proxy riêng tới backend.
 
@@ -106,7 +98,7 @@ Khi thao tác đang gửi hoặc kết quả chưa rõ, giao diện giữ thông
 
 Dashboard và bảng tài khoản có vùng giữ chỗ lúc tải chậm. Tải lại cùng bảng giữ dữ liệu trước đó và khóa thao tác đổi trạng thái tới khi đọc xong; lỗi dịch vụ ghi rõ snapshot cũ. Đổi query hoặc mất quyền bỏ dữ liệu cũ để tránh nhầm ngữ cảnh.
 
-Mỗi page/bảng sở hữu dữ liệu của mình; shell chỉ đọc summary và số thông báo chưa đọc. Dashboard gọi `/api/v1/dashboard?role=...`, shell gọi `/api/v1/dashboard/summary?role=...`; backend kiểm tra role đã cấp. Thống kê User lấy toàn bộ owner scope, không lấy 250 tài sản đầu. Bản thay đổi này cần build/triển khai **cả frontend và backend**; backend cũ chưa có summary/lifecycle. Bảng ownership, hợp đồng và bằng chứng chưa nghiệm thu nằm ở [báo cáo T30 mới nhất](T30_PROGRESS_2026-10-06.md) và các báo cáo được dẫn tại đó.
+Mỗi page/bảng sở hữu dữ liệu của mình; shell chỉ đọc summary và số thông báo chưa đọc. Dashboard gọi `/api/v1/dashboard?role=...`, shell gọi `/api/v1/dashboard/summary?role=...`; backend kiểm tra role đã cấp. Thống kê User lấy toàn bộ owner scope, không lấy 250 tài sản đầu. Bản thay đổi này cần build/triển khai **cả frontend và backend**; backend cũ chưa có summary/lifecycle. Bảng ownership, hợp đồng và bằng chứng chưa nghiệm thu nằm ở [báo cáo T30 mới nhất](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T30_PROGRESS_2026-10-06.md) và các báo cáo được dẫn tại đó.
 
 Các trang “của tôi” dùng `ownedOnly=true` (assets/selector) và `createdByMe=true` (requests): API lấy ID từ phiên để lọc trước count/pagination, kể cả tài khoản nhiều role. Không truyền filter giữ scope theo quyền server hiện có. Có ADMIN trong tập role thì UI không cho tạo/duyệt bằng cách đổi role hiển thị; action chi tiết còn kiểm tra ownership, creator, department, trạng thái và version. API tiếp tục kiểm tra các điều kiện khi POST. Filter mới cũng cần backend tương ứng trước khi triển khai frontend.
 

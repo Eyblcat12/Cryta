@@ -18,18 +18,18 @@ Các điều kiện dùng tài sản thật trong kế hoạch R1/R2 được gi
 
 | Nhóm task | Nội dung trong bản đồ án | Minh chứng |
 | --- | --- | --- |
-| T01–T04 | Baseline Git, hợp đồng API, migration và seed | [CI](CI_REMOTE_2026-11-07.md), [migration](../DATABASE_MIGRATIONS.md) |
+| T01–T04 | Baseline Git, hợp đồng API, migration và seed | [CI](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/docs/CI_REMOTE_2026-11-07.md), [migration](../DATABASE_MIGRATIONS.md) |
 | T05–T08 | Đăng nhập, phiên, quản trị tài khoản, đơn vị và scope | [Hướng dẫn](HUONG_DAN_CRYPTA.md), kiểm quyền và phiên trong CI |
-| T09–T16 | Nháp, cấp mới, gia hạn, thu hồi, duyệt, worker và đối soát | [12 UC](NGHIEM_THU_UAT.md), [ca nháp trên DB](../T09_REQUEST_DRAFTS_2026-11-06.md), [adapter](X06_OPENBAO_TRANSIT.md) |
+| T09–T16 | Nháp, cấp mới, gia hạn, thu hồi, duyệt, worker và đối soát | [12 UC](NGHIEM_THU_UAT.md), [ca nháp trên DB](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T09_REQUEST_DRAFTS_2026-11-06.md), [adapter](X06_OPENBAO_TRANSIT.md) |
 | T17–T22 | Danh mục, lịch sử tài sản, policy phiên bản và audit | [Luồng hoạt động](../01_luong_hoat_dong_he_thong.md), [ERD](ERD_HIEN_HANH.md) |
-| T23–T29 | Hàng đợi email, cảnh báo, thông báo và dashboard | [Email](../EMAIL_OPERATIONS.md), [lịch quét](../T27_HARDENING_2026-11-06.md) |
-| T30–T34 | SPA routing, bảng, form, light/dark, mobile và bàn phím | [Tracker giao diện](../IMPLEMENTATION_TRACKER.md), CI Chromium thật và fixture |
+| T23–T29 | Hàng đợi email, cảnh báo, thông báo và dashboard | [Email](../EMAIL_OPERATIONS.md), [lịch quét](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T27_HARDENING_2026-11-06.md) |
+| T30–T34 | SPA routing, bảng, form, light/dark, mobile và bàn phím | [Tracker giao diện](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/IMPLEMENTATION_TRACKER.md), CI Chromium thật và fixture |
 | T35–T39 | Unit, tích hợp, 12 UC và kiểm phân quyền | [Công cụ kiểm](../tools/testing/README.md), artifact CI được đối chiếu checksum |
 | T40–T46 | Docker, launcher, backup/restore, quyền DB, health và CI | [README](../README.md), [runbook](../RELEASE_RUNBOOK.md) |
-| T47–T54 | Hướng dẫn, diễn tập sự cố, tải và bộ bàn giao | [Báo cáo](BAO_CAO_DO_AN.md), [demo](DEMO_VA_BAN_GIAO.md), [số đo tải](../T50_CAPACITY_2026-11-06.md) |
+| T47–T54 | Hướng dẫn, diễn tập sự cố, tải và bộ bàn giao | [Báo cáo](BAO_CAO_DO_AN.md), [demo](DEMO_VA_BAN_GIAO.md), [số đo tải](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T50_CAPACITY_2026-11-06.md) |
 | X01–X06 | TOTP, hai cấp duyệt, Keycloak, CSV/PDF, checkpoint audit và OpenBao | [X01](MFA_X01.md), [X02](X02_TWO_STAGE_APPROVAL.md), [X03](X03_OIDC.md), [X04](X04_REPORT_EXPORTS.md), [X05](X05_AUDIT_ANCHOR.md), [X06](X06_OPENBAO_TRANSIT.md) |
 
-Bảng trên mô tả phần đã xây và minh chứng kỹ thuật. Trạng thái nghiệm thu vận hành từng task vẫn nằm trong [tracker gốc](../TASK_STATUS_2026-11-05.md).
+Bảng trên mô tả phần đã xây và minh chứng kỹ thuật. Trạng thái nghiệm thu vận hành từng task vẫn nằm trong [tracker gốc](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/TASK_STATUS_2026-11-05.md).
 
 ## Chạy và chuẩn bị bảo vệ
 

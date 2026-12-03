@@ -19,7 +19,7 @@ Bản đồ án trên trường có [báo cáo kỹ thuật](BAO_CAO_DO_AN.md), 
 | 00:52 | UC11 | Cảnh báo tài sản sắp hết hạn xuất hiện trong thông báo của User. |
 | 00:54 | UC12 | User mở tài sản đã được bộ quét chuyển sang **Đã hết hạn**. |
 
-Video minh họa thao tác chính của 12 UC. Phiên được tạo qua API trước mỗi lần đổi vai trò để thông tin đăng nhập nằm ngoài phần quay. Bộ quay thêm hai tài sản giả ở sát mốc cảnh báo và đã quá hạn, rồi gọi `ExpiryScanService.run()` để trình diễn ngay. Lịch chạy mỗi giờ, SMTP, provider sandbox và các nhánh lỗi còn lại có kịch bản kiểm riêng. [Kịch bản UAT](NGHIEM_THU_UAT.md) · [Kiểm cảnh báo và restart](../T27_HARDENING_2026-11-06.md)
+Video minh họa thao tác chính của 12 UC. Phiên được tạo qua API trước mỗi lần đổi vai trò để thông tin đăng nhập nằm ngoài phần quay. Bộ quay thêm hai tài sản giả ở sát mốc cảnh báo và đã quá hạn, rồi gọi `ExpiryScanService.run()` để trình diễn ngay. Lịch chạy mỗi giờ, SMTP, provider sandbox và các nhánh lỗi còn lại có kịch bản kiểm riêng. [Kịch bản UAT](NGHIEM_THU_UAT.md) · [Kiểm cảnh báo và restart](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/T27_HARDENING_2026-11-06.md)
 
 ## Dựng lại buổi demo
 
@@ -75,4 +75,4 @@ Kiểm trang schema 027, số bảng/cột/khóa ngoại và các liên kết, s
 | SMTP và email không rõ kết quả | Người phụ trách email | Chốt hộp thư thử, kiểm thư đến và đối chiếu Message-ID. |
 | Theo dõi và hỗ trợ | Người trực được chỉ định | Nhận cảnh báo vận hành, giữ mã truy vết và chuyển lỗi tới người xử lý. |
 
-Tên người tiếp nhận, thông tin hạ tầng và kênh hỗ trợ vẫn cần điền khi tổ chức buổi bàn giao. T47, T49 và T52 còn bước người nhận tự làm lại quy trình và ghi xác nhận. [Trạng thái các task](../TASK_STATUS_2026-11-05.md)
+Tên người tiếp nhận, thông tin hạ tầng và kênh hỗ trợ vẫn cần điền khi tổ chức buổi bàn giao. T47, T49 và T52 còn bước người nhận tự làm lại quy trình và ghi xác nhận. [Trạng thái các task](https://github.com/Eyblcat12/Cryta/blob/00991c2e40fdfdefaf0e37ae1beb991cd54c5013/TASK_STATUS_2026-11-05.md)
