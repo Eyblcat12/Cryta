@@ -15,17 +15,17 @@ export class DashboardService {
   constructor(@Inject(DATABASE_POOL) private readonly pool:Pool) {}
 
   private role(user:AuthUser,requested:unknown):RoleCode {
-    if(requested===undefined)return user.roles.includes('ADMIN')?'ADMIN':user.roles.includes('APPROVER')?'APPROVER':'USER';
-    if(typeof requested!=='string'||!['ADMIN','APPROVER','USER'].includes(requested))throw new BadRequestException({code:'INVALID_DASHBOARD_ROLE',message:'Vai trò tổng quan không hợp lệ.'});
+    if(requested===undefined)return user.roles.includes('ADMIN')?'ADMIN':user.roles.includes('CISO')?'CISO':user.roles.includes('APPROVER')?'APPROVER':'USER';
+    if(typeof requested!=='string'||!['ADMIN','CISO','APPROVER','USER'].includes(requested))throw new BadRequestException({code:'INVALID_DASHBOARD_ROLE',message:'Vai trò tổng quan không hợp lệ.'});
     if(!user.roles.includes(requested as RoleCode))throw new ForbiddenException({code:'DASHBOARD_ROLE_FORBIDDEN',message:'Bạn không được cấp vai trò tổng quan này.'});
     return requested as RoleCode;
   }
 
   async summary(user:AuthUser,requested?:unknown) {
     const role=this.role(user,requested);
-    if (role === 'ADMIN') {
+    if (role === 'ADMIN' || role === 'CISO') {
       const { metrics } = await this.adminMetrics();
-      return { role, metrics, services: this.services() };
+      return { role, metrics: this.privilegedMetrics(role, metrics), services: this.services() };
     }
     return {role,metrics:role==='APPROVER'?await this.approverMetrics(user):await this.ownerMetrics(user)};
   }
@@ -33,7 +33,7 @@ export class DashboardService {
   async get(user:AuthUser,requested?:unknown) {
     const role=this.role(user,requested);
     const timeZone = process.env.APP_TIME_ZONE ?? 'Asia/Ho_Chi_Minh';
-    if(role==='ADMIN')return { ...await this.admin(timeZone), trendTimeZone: timeZone };
+    if(role==='ADMIN'||role==='CISO')return { ...await this.privileged(role, timeZone), trendTimeZone: timeZone };
     if(role==='APPROVER')return { ...await this.approver(user, timeZone), trendTimeZone: timeZone };
     return { ...await this.owner(user, timeZone), trendTimeZone: timeZone };
   }
@@ -115,9 +115,9 @@ export class DashboardService {
       (SELECT COUNT(*)::int FROM users WHERE status='ACTIVE') active_users,
       (SELECT COUNT(DISTINCT ur.user_id)::int FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE r.code='ADMIN') admin_users,
       (SELECT COUNT(DISTINCT ur.user_id)::int FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE r.code='APPROVER') approver_users,
-      (SELECT COUNT(*)::int FROM users u
-        WHERE EXISTS(SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id AND r.code='ADMIN')
-          AND EXISTS(SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id AND r.code='APPROVER')) sod_conflicts,
+      (SELECT COUNT(*)::int FROM (SELECT ur.user_id FROM user_roles ur JOIN roles r ON r.id=ur.role_id
+        WHERE r.code IN ('ADMIN','CISO','APPROVER') GROUP BY ur.user_id HAVING COUNT(*)>1) conflicts) sod_conflicts,
+      (SELECT COUNT(*)::int FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE r.code='CISO') ciso_users,
       (SELECT COUNT(*)::int FROM notifications WHERE channel='EMAIL' AND delivery_status='FAILED') failed_jobs,
       (SELECT COUNT(*)::int FROM notifications WHERE channel='EMAIL' AND delivery_status='RECONCILIATION_REQUIRED') email_reconciliation,
       (SELECT COUNT(*)::int FROM departments WHERE is_active) departments`);
@@ -127,11 +127,17 @@ export class DashboardService {
 
   private services() {return {cryptoProvider:cryptoProviderMode(),email:process.env.SMTP_ENABLED==='true'?'ENABLED':'DISABLED',expiryScan:'ACTIVE'}}
 
-  private async admin(timeZone: string) {
+  private privilegedMetrics(role: 'ADMIN' | 'CISO', metrics: Record<string, number>) {
+    const { total_assets, expiring, ...operations } = metrics;
+    return role === 'CISO' ? { total_assets, expiring } : operations;
+  }
+
+  private async privileged(role: 'ADMIN' | 'CISO', timeZone: string) {
     const [{ metrics, composition }, trend] = await Promise.all([
       this.adminMetrics(),
-      this.trend('assets', timeZone),
+      role === 'CISO' ? this.trend('assets', timeZone) : Promise.resolve({ rows: [] }),
     ]);
-    return { role: 'ADMIN', metrics, trend: trend.rows, composition, services: this.services() };
+    return { role, metrics: this.privilegedMetrics(role, metrics), trend: trend.rows,
+      composition: role === 'CISO' ? composition : [], services: this.services() };
   }
 }

@@ -42,22 +42,22 @@ export const routeManifest: ReadonlyArray<{
   view: WorkspaceView;
   roles: readonly UserRole[];
 }> = [
-  { path: '/dashboard', view: 'dashboard', roles: ['USER', 'APPROVER', 'ADMIN'] },
-  { path: '/assets', view: 'assets', roles: ['USER', 'APPROVER', 'ADMIN'] },
-  { path: '/assets/:assetId', view: 'assets', roles: ['USER', 'APPROVER', 'ADMIN'] },
-  { path: '/requests', view: 'requests', roles: ['USER', 'APPROVER'] },
+  { path: '/dashboard', view: 'dashboard', roles: ['USER', 'APPROVER', 'CISO', 'ADMIN'] },
+  { path: '/assets', view: 'assets', roles: ['USER', 'APPROVER', 'CISO'] },
+  { path: '/assets/:assetId', view: 'assets', roles: ['USER', 'APPROVER', 'CISO'] },
+  { path: '/requests', view: 'requests', roles: ['USER', 'APPROVER', 'CISO'] },
   { path: '/requests/new', view: 'request-new', roles: ['USER'] },
-  { path: '/requests/:requestId', view: 'requests', roles: ['USER', 'APPROVER'] },
+  { path: '/requests/:requestId', view: 'requests', roles: ['USER', 'APPROVER', 'CISO'] },
   { path: '/approvals', view: 'approvals', roles: ['APPROVER'] },
   { path: '/approvals/history', view: 'approval-history', roles: ['APPROVER'] },
   { path: '/users', view: 'users', roles: ['ADMIN'] },
   { path: '/users/access', view: 'access', roles: ['ADMIN'] },
-  { path: '/policies', view: 'policies', roles: ['ADMIN'] },
-  { path: '/audit', view: 'audit', roles: ['ADMIN'] },
+  { path: '/policies', view: 'policies', roles: ['CISO'] },
+  { path: '/audit', view: 'audit', roles: ['CISO'] },
   { path: '/operations/email', view: 'email', roles: ['ADMIN'] },
   { path: '/operations/provider', view: 'provider-recovery', roles: ['ADMIN'] },
-  { path: '/notifications', view: 'notifications', roles: ['USER', 'APPROVER', 'ADMIN'] },
-  { path: '/account/security', view: 'account-security', roles: ['USER', 'APPROVER', 'ADMIN'] },
+  { path: '/notifications', view: 'notifications', roles: ['USER', 'APPROVER', 'CISO', 'ADMIN'] },
+  { path: '/account/security', view: 'account-security', roles: ['USER', 'APPROVER', 'CISO', 'ADMIN'] },
 ];
 
 function normalizedPath(pathname: string) {
@@ -88,7 +88,7 @@ export function workspaceView(pathname: string): WorkspaceView {
 export function canOpenView(role: UserRole, view: WorkspaceView,grantedRoles:readonly UserRole[]=[role]) {
   if(!grantedRoles.includes(role))return false;
   if (view === 'forbidden' || view === 'not-found') return true;
-  if(grantedRoles.includes('ADMIN')&&['request-new','approvals'].includes(view))return false;
+  if(grantedRoles.some(granted => granted === 'ADMIN' || granted === 'CISO')&&['request-new','approvals'].includes(view))return false;
   const manifestEntry = routeManifest.find((entry) => entry.view === view);
   return manifestEntry?.roles.includes(role) ?? false;
 }

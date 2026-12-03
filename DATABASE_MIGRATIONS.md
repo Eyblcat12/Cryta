@@ -83,3 +83,10 @@ Migration `025_expiry_scan_status` thêm một dòng trạng thái quét dùng c
 Migration `026_audit_correlation_index` tạo chỉ mục một phần trên `metadata->>'correlationId'`, thời gian và ID audit để phục vụ bộ lọc chính xác. Chỉ mục chứa giá trị dài đúng 40 byte, tương ứng độ dài `req_UUID`. Chạy trong cửa sổ bảo trì vì PostgreSQL có thể chặn ghi audit trong lúc xây chỉ mục. Migration giới hạn chờ lấy khóa ở 5 giây. Đo thời gian tạo trên bản sao nếu bảng lớn. Sau khi áp, kiểm `indisvalid` của `public.idx_audit_correlation_time`. [Tra cứu T22](T21_AUDIT_CORRELATION_2026-11-06.md)
 
 Migration `027_email_worker_status` tạo một dòng chứa mốc và kết quả lượt quét email gần nhất dùng chung giữa các replica. Áp lại mẫu quyền runtime sau migration để role có quyền đọc và cập nhật hai cột trạng thái. Sau khi bật worker, kiểm dữ liệu ở `GET /api/v1/notifications/status`. [Vận hành email](EMAIL_OPERATIONS.md#trạng-thái-và-xử-lý-sự-cố)
+
+## Tách quyền CISO
+
+Migration `028_ciso_role` bổ sung CISO và cập nhật quy tắc phân tách nhiệm vụ cho ADMIN, CISO và APPROVER.
+Sau khi nâng cấp dữ liệu thật, dùng tài khoản System Admin để gán CISO cho người được ủy quyền.
+Migration chỉ chuyển vai trò tự động cho tài khoản demo có ID và email đã biết khi còn tài khoản Admin demo hoạt động.
+Yêu cầu thu hồi khẩn cấp của CISO bỏ qua phê duyệt nghiệp vụ, được ưu tiên trong worker và dùng cùng cơ chế ghi nhận kết quả provider và đối soát như các yêu cầu vòng đời khác.

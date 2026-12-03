@@ -51,7 +51,7 @@ const authUser = object({
   departmentId: uuid,
   departmentName: { type: 'string' },
   tokenVersion: { type: 'integer' },
-  roles: { type: 'array', items: { type: 'string', enum: ['USER', 'APPROVER', 'ADMIN'] } },
+  roles: { type: 'array', items: { type: 'string', enum: ['USER', 'APPROVER', 'CISO', 'ADMIN'] } },
   approverDepartmentIds: { type: 'array', items: uuid },
   mustChangePassword: boolean,
   accountActionsEnabled: boolean,

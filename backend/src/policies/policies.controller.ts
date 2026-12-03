@@ -75,7 +75,7 @@ export class PoliciesController {
 
   @Get('admin')
   async listAdmin(@CurrentUser() user: AuthUser) {
-    this.assertAdmin(user);
+    this.assertCiso(user);
     const result = await this.pool.query(`SELECT p.id,p.code,p.name,p.is_active AS active,
       to_jsonb(latest) AS latest,effective.version AS "effectiveVersion",effective.effective_from AS "effectiveFrom"
       FROM policies p
@@ -90,7 +90,7 @@ export class PoliciesController {
 
   @Get(':id/versions')
   async history(@CurrentUser() user: AuthUser, @Param('id', UuidLikePipe) id: string) {
-    this.assertAdmin(user);
+    this.assertCiso(user);
     const result = await this.pool.query<VersionRow>(`SELECT pv.id,pv.version,pv.configuration,pv.effective_from
       FROM policies p LEFT JOIN policy_versions pv ON pv.policy_id=p.id WHERE p.id=$1 ORDER BY pv.version DESC`, [id]);
     if (!result.rowCount) throw this.notFound();
@@ -99,7 +99,7 @@ export class PoliciesController {
 
   @Post()
   async create(@CurrentUser() user: AuthUser, @Body() dto: CreatePolicyDto) {
-    this.assertAdmin(user);
+    this.assertCiso(user);
     const configuration = this.configuration(dto);
     return this.transaction(async client => {
       const result = await client.query<{ id: string }>(`INSERT INTO policies(code,name) VALUES($1,$2)
@@ -114,7 +114,7 @@ export class PoliciesController {
 
   @Post(':id/versions')
   async version(@CurrentUser() user: AuthUser, @Param('id', UuidLikePipe) id: string, @Body() dto: PolicyVersionDto) {
-    this.assertAdmin(user);
+    this.assertCiso(user);
     const configuration = this.configuration(dto);
     return this.transaction(async client => {
       await this.lockActiveVersion(client, id, dto.expectedVersion);
@@ -127,7 +127,7 @@ export class PoliciesController {
 
   @Patch(':id/deactivate')
   async deactivate(@CurrentUser() user: AuthUser, @Param('id', UuidLikePipe) id: string, @Body() dto: StopPolicyDto) {
-    this.assertAdmin(user);
+    this.assertCiso(user);
     return this.transaction(async client => {
       await this.lockActiveVersion(client, id, dto.expectedVersion);
       await client.query('UPDATE policies SET is_active=FALSE WHERE id=$1', [id]);
@@ -136,8 +136,8 @@ export class PoliciesController {
     });
   }
 
-  private assertAdmin(user: AuthUser) {
-    if (!user.roles.includes('ADMIN')) throw new ForbiddenException({ code: 'ADMIN_REQUIRED', message: 'Chỉ quản trị bảo mật được quản lý chính sách.' });
+  private assertCiso(user: AuthUser) {
+    if (!user.roles.includes('CISO')) throw new ForbiddenException({ code: 'CISO_REQUIRED', message: 'Chỉ CISO được quản lý chính sách.' });
   }
 
   private notFound() {

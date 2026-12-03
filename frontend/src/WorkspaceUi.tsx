@@ -12,7 +12,8 @@ export type PolicyOption={id:string;code:string;name:string;version:number;confi
 export const roleMeta: Record<UserRole, { label: string; eyebrow: string }> = {
   USER: { label: 'Nhân viên', eyebrow: 'Không gian cá nhân' },
   APPROVER: { label: 'Người phê duyệt', eyebrow: 'Trung tâm phê duyệt' },
-  ADMIN: { label: 'Quản trị bảo mật', eyebrow: 'Điều hành an toàn' },
+  CISO: { label: 'Giám đốc bảo mật', eyebrow: 'Điều hành an toàn' },
+  ADMIN: { label: 'Quản trị hệ thống', eyebrow: 'Điều hành hệ thống' },
 };
 
 export const assetStatus: Record<AssetStatus, { label: string; tone: string }> = {
@@ -53,7 +54,7 @@ export function RouteState({title,description,actionLabel,onAction}:{title:strin
   return <><PageHeader eyebrow="Điều hướng Crypta" title={title} description={description}/><div className="empty-state route-state"><ShieldAlert size={28}/><strong>{title}</strong><p>{description}</p>{actionLabel&&onAction&&<button className="primary-button" onClick={onAction}>{actionLabel}</button>}</div></>;
 }
 
-const insightData: Record<UserRole, {
+const insightData: Record<Exclude<UserRole, 'ADMIN'>, {
   eyebrow: string;
   title: string;
   description: string;
@@ -79,7 +80,7 @@ const insightData: Record<UserRole, {
     donutTitle: 'Kết quả 30 ngày', donutCaption: 'quyết định',
     segments: [{ label: 'Phê duyệt', value: 0, tone: 'green' }, { label: 'Từ chối', value: 0, tone: 'red' }],
   },
-  ADMIN: {
+  CISO: {
     eyebrow: 'Toàn hệ thống', title: 'Tăng trưởng tài sản', description: 'Số tài sản được ghi nhận mới mỗi tháng, trong 6 tháng gần nhất.',
     trendLabel: 'Tài sản hiện tại', trendUnit: 'tài sản',
     periods: ['T4', 'T5', 'T6', 'T7', 'T8', 'T9'], values: [0, 0, 0, 0, 0, 0],
@@ -93,7 +94,7 @@ const monthTick = new Intl.DateTimeFormat('vi-VN', { timeZone: 'UTC', month: 'sh
 const dayDetail = new Intl.DateTimeFormat('vi-VN', { timeZone: 'UTC', dateStyle: 'short' });
 const monthDetail = new Intl.DateTimeFormat('vi-VN', { timeZone: 'UTC', month: 'long', year: 'numeric' });
 
-export function OverviewInsights({ role, dashboard }: { role: UserRole; dashboard?: Partial<DashboardData> | null }) {
+export function OverviewInsights({ role, dashboard }: { role: Exclude<UserRole, 'ADMIN'>; dashboard?: Partial<DashboardData> | null }) {
   const fallback = insightData[role];
   const labels:Record<string,{label:string;tone:string}>={KEY:{label:'Khóa mã hóa',tone:'brand'},CERTIFICATE:{label:'Chứng thư số',tone:'blue'},APPROVED:{label:'Phê duyệt',tone:'green'},REJECTED:{label:'Từ chối',tone:'red'},REGISTERED:{label:'Đã đăng ký',tone:'neutral'},ACTIVE:{label:'Hoạt động',tone:'green'},EXPIRING_SOON:{label:'Sắp hết hạn',tone:'amber'},EXPIRED:{label:'Đã hết hạn',tone:'neutral'},REVOKED:{label:'Đã thu hồi',tone:'red'},SUPERSEDED:{label:'Đã thay thế',tone:'blue'}};
   const liveTrend: DashboardData['trend'] | null = Array.isArray(dashboard?.trend) && dashboard.trend.length ? dashboard.trend : null;
@@ -107,7 +108,7 @@ export function OverviewInsights({ role, dashboard }: { role: UserRole; dashboar
   const segments=(liveSegments??fallback.segments).filter(item => role !== 'APPROVER' || item.label !== 'PENDING')
     .map(item=>({label:labels[item.label]?.label??item.label,value:Number(item.value),tone:labels[item.label]?.tone??item.tone??'neutral'}));
   const segmentTotal=segments.reduce((sum,item)=>sum+item.value,0);
-  const currentValue=role==='ADMIN' ? dashboard?.metrics?.total_assets : role==='APPROVER'
+  const currentValue=role==='CISO' ? dashboard?.metrics?.total_assets : role==='APPROVER'
     ? liveTrend?.reduce((sum, item) => sum + Number(item.value), 0) : liveTrend?.at(-1)?.value;
   const data={...fallback,periods,values,segments,trendValue:currentValue ?? '—',donutTotal:liveSegments ? String(segmentTotal) : '—'};
   const width = 560;

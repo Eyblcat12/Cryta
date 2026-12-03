@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import type { AuthUser } from '../src/common/auth-user';
 import { AuditController } from '../src/audit/audit.controller';
 
-const admin: AuthUser = { id: 'admin-1', email: 'admin@example.test', displayName: 'Admin', departmentId: 'dept-1', tokenVersion: 1, roles: ['ADMIN'], approverDepartmentIds: [], mustChangePassword: false };
+const admin: AuthUser = { id: 'admin-1', email: 'admin@example.test', displayName: 'Admin', departmentId: 'dept-1', tokenVersion: 1, roles: ['CISO'], approverDepartmentIds: [], mustChangePassword: false };
 
 describe('audit pagination', () => {
   it('filters before count and uses a stable tie-breaker', async () => {
@@ -17,7 +17,7 @@ describe('audit pagination', () => {
     expect(query.mock.calls[1][1]).toEqual(['%REVOKE%', 'DENIED', 25, 50]);
   });
 
-  it('rejects non-admin access and invalid filters without querying', async () => {
+  it('rejects non-CISO access and invalid filters without querying', async () => {
     const query = vi.fn();
     const controller = new AuditController({ query } as unknown as Pool);
     await expect(controller.list({ ...admin, roles: ['USER'] }, { page: '1' })).rejects.toThrow();
@@ -74,7 +74,7 @@ describe('audit event detail', () => {
   it('rejects other roles and an out-of-range bigint before reading the database', async () => {
     const query = vi.fn();
     const controller = new AuditController({ query } as unknown as Pool);
-    await expect(controller.detail({ ...admin, roles: ['APPROVER'] }, '1')).rejects.toMatchObject({ response: { code: 'ADMIN_REQUIRED' } });
+    await expect(controller.detail({ ...admin, roles: ['APPROVER'] }, '1')).rejects.toMatchObject({ response: { code: 'CISO_REQUIRED' } });
     await expect(controller.detail(admin, '9223372036854775808')).rejects.toMatchObject({ response: { code: 'INVALID_AUDIT_ID' } });
     expect(query).not.toHaveBeenCalled();
   });

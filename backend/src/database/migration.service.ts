@@ -431,6 +431,85 @@ CREATE TABLE public.email_worker_status (
   CHECK ((last_poll_at IS NULL) = (last_poll_succeeded IS NULL))
 );
 INSERT INTO public.email_worker_status DEFAULT VALUES;
+`},
+{version:'028_ciso_role',sql:`
+ALTER TABLE public.roles DROP CONSTRAINT ck_roles_code;
+ALTER TABLE public.roles ADD CONSTRAINT ck_roles_code CHECK (code IN ('USER','APPROVER','CISO','ADMIN'));
+INSERT INTO public.roles (code,name) VALUES ('CISO','Giám đốc bảo mật') ON CONFLICT (code) DO NOTHING;
+UPDATE public.roles SET name='Quản trị hệ thống' WHERE code='ADMIN';
+ALTER TABLE public.requests ADD COLUMN IF NOT EXISTS emergency_revocation boolean NOT NULL DEFAULT false;
+ALTER TABLE public.requests DROP CONSTRAINT IF EXISTS ck_emergency_revocation;
+ALTER TABLE public.requests ADD CONSTRAINT ck_emergency_revocation CHECK
+  (NOT emergency_revocation OR (emergency AND request_type='REVOKE'));
+CREATE OR REPLACE FUNCTION public.enforce_role_separation()
+RETURNS TRIGGER LANGUAGE plpgsql AS $sod$
+DECLARE
+  new_code text;
+BEGIN
+  SELECT code INTO new_code FROM public.roles WHERE id = NEW.role_id;
+  IF new_code IN ('ADMIN', 'CISO', 'APPROVER') THEN
+    PERFORM 1 FROM public.users WHERE id = NEW.user_id FOR NO KEY UPDATE;
+    IF EXISTS (
+      SELECT 1 FROM public.user_roles ur JOIN public.roles r ON r.id = ur.role_id
+      WHERE ur.user_id = NEW.user_id AND r.code IN ('ADMIN', 'CISO', 'APPROVER') AND r.code <> new_code
+        AND (TG_OP = 'INSERT' OR (ur.user_id, ur.role_id) <> (OLD.user_id, OLD.role_id))
+    ) THEN
+      RAISE EXCEPTION 'SOD_ROLE_CONFLICT: conflicting privileged roles' USING ERRCODE = '23514';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$sod$;
+
+CREATE OR REPLACE FUNCTION public.enforce_sensitive_request_approval() RETURNS trigger
+LANGUAGE plpgsql SET search_path=pg_catalog,public AS $function$
+DECLARE
+  v_two_stage BOOLEAN;
+BEGIN
+  IF TG_OP='UPDATE' AND NEW.emergency_revocation IS DISTINCT FROM OLD.emergency_revocation THEN
+    RAISE EXCEPTION 'EMERGENCY_REVOCATION_IMMUTABLE' USING ERRCODE='23514';
+  END IF;
+  IF TG_OP='UPDATE' AND OLD.submitted_at IS NOT NULL AND (
+      NEW.policy_version_id IS DISTINCT FROM OLD.policy_version_id OR NEW.submitted_at IS DISTINCT FROM OLD.submitted_at OR
+      NEW.department_id IS DISTINCT FROM OLD.department_id) AND
+      EXISTS (SELECT 1 FROM public.policy_versions WHERE id IN (NEW.policy_version_id,OLD.policy_version_id)
+        AND configuration->'approval_levels'='2'::jsonb) THEN
+    RAISE EXCEPTION 'SUBMITTED_APPROVAL_POLICY_IMMUTABLE' USING ERRCODE='23514';
+  END IF;
+  SELECT configuration->'approval_levels'='2'::jsonb INTO v_two_stage FROM public.policy_versions WHERE id=NEW.policy_version_id;
+  IF v_two_stage AND NOT NEW.emergency_revocation AND NEW.status IN ('APPROVED','PROCESSING','COMPLETED','FAILED','RECONCILIATION_REQUIRED') AND
+      (SELECT count(*) FROM public.request_decisions WHERE request_id=NEW.id AND decision='APPROVED')<>2 THEN
+    RAISE EXCEPTION 'TWO_APPROVALS_REQUIRED' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+DROP TRIGGER trg_sensitive_request_approval ON public.requests;
+CREATE TRIGGER trg_sensitive_request_approval
+  BEFORE INSERT OR UPDATE OF status,policy_version_id,submitted_at,department_id,emergency_revocation
+  ON public.requests FOR EACH ROW EXECUTE FUNCTION public.enforce_sensitive_request_approval();
+
+-- Only move the known legacy demo account. Assign real CISO accounts explicitly.
+DO $move$
+DECLARE
+  demo_ciso uuid := '04444444-6666-6666-6666-666666666666';
+  demo_admin uuid := '04444444-1111-1111-1111-111111111111';
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.users WHERE id=demo_ciso AND email='ciso@congty.com')
+    AND EXISTS (SELECT 1 FROM public.users u JOIN public.user_roles ur ON ur.user_id=u.id
+      JOIN public.roles r ON r.id=ur.role_id WHERE u.id=demo_admin AND u.email='admin@congty.com'
+      AND u.status='ACTIVE' AND r.code='ADMIN') THEN
+    DELETE FROM public.user_roles ur USING public.roles r
+      WHERE ur.user_id=demo_ciso AND ur.role_id=r.id AND r.code='ADMIN';
+    IF FOUND THEN
+      INSERT INTO public.user_roles(user_id,role_id,assigned_by)
+        SELECT demo_ciso,id,demo_admin FROM public.roles WHERE code='CISO' ON CONFLICT DO NOTHING;
+      UPDATE public.users SET token_version=token_version+1 WHERE id=demo_ciso;
+      UPDATE public.auth_sessions SET revoked_at=NOW() WHERE user_id=demo_ciso AND revoked_at IS NULL;
+    END IF;
+  END IF;
+END
+$move$;
 `}
 ];
 

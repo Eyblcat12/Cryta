@@ -37,8 +37,8 @@ export function reportFilters(dataset: ReportDataset, input: Record<string, unkn
 }
 
 export function reportScope(user: AuthUser, dataset: ReportDataset, filters: ReportFilters): ReportScope {
-  if (dataset === 'AUDIT' && !user.roles.includes('ADMIN')) {
-    throw new ForbiddenException({ code: 'ADMIN_REQUIRED', message: 'Chỉ Security Admin được xuất Audit Log.' });
+  if (dataset === 'AUDIT' && !user.roles.includes('CISO')) {
+    throw new ForbiddenException({ code: 'CISO_REQUIRED', message: 'Chỉ CISO được xuất Audit Log.' });
   }
   if (filters.approvalScope === 'true' && !user.roles.includes('APPROVER')) {
     throw new ForbiddenException({ code: 'APPROVER_REQUIRED', message: 'Bạn cần quyền phê duyệt để dùng bộ lọc này.' });
@@ -46,7 +46,7 @@ export function reportScope(user: AuthUser, dataset: ReportDataset, filters: Rep
   if ((dataset === 'ASSETS' && filters.ownedOnly === 'true') || (dataset === 'REQUESTS' && filters.createdByMe === 'true')) {
     return { mode: 'OWN', departments: [] };
   }
-  if (user.roles.includes('ADMIN') && filters.approvalScope !== 'true') return { mode: 'GLOBAL', departments: [] };
+  if (user.roles.includes('CISO') && filters.approvalScope !== 'true') return { mode: 'GLOBAL', departments: [] };
   if (user.roles.includes('APPROVER')) return { mode: 'DEPARTMENTS', departments: [...user.approverDepartmentIds].sort() };
   return { mode: 'OWN', departments: [] };
 }

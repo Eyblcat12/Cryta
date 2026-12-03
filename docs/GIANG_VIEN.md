@@ -1,6 +1,6 @@
 # Hướng dẫn kiểm tra đồ án Crypta
 
-Crypta quản lý metadata và vòng đời khóa/chứng thư qua User, Approver và Security Admin. Bản mặc định chạy ứng dụng, database và worker bằng Docker. Provider MOCK tạo metadata tài sản mô phỏng, SMTP tắt mặc định. Không cần tài khoản dịch vụ bên ngoài để thử luồng chính.
+Crypta quản lý metadata và vòng đời khóa/chứng thư qua Requester, Approver, CISO và System Admin. Bản mặc định chạy ứng dụng, database và worker bằng Docker. Provider MOCK tạo metadata tài sản mô phỏng, SMTP tắt mặc định. Không cần tài khoản dịch vụ bên ngoài để thử luồng chính.
 
 ## Tải và chạy trên Windows
 
@@ -20,7 +20,8 @@ Mật khẩu chung trong bản demo mới là `Password@123`.
 | --- | --- |
 | User | `dev.nguyen@congty.com` |
 | Approver | `it.manager@congty.com` |
-| Security Admin | `admin@congty.com` |
+| CISO | `ciso@congty.com` |
+| System Admin | `admin@congty.com` |
 
 Trong cùng một trình duyệt, đăng xuất trước khi đổi tài khoản. Các tab/cửa sổ cùng profile dùng chung cookie. Để giữ nhiều tài khoản đồng thời, dùng profile hoặc trình duyệt độc lập.
 

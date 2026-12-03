@@ -1,7 +1,7 @@
 import { canOpenView, workspaceView } from './routes';
 import type { UserRole } from './types';
 
-const priority:readonly UserRole[]=['ADMIN','APPROVER','USER'];
+const priority:readonly UserRole[]=['ADMIN','CISO','APPROVER','USER'];
 
 export function safeSessionReturn(value:unknown):string|null {
   if(typeof value!=='string'||!value.startsWith('/')||value.startsWith('//')||/[\\\u0000-\u0020#]/.test(value))return null;

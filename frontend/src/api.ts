@@ -76,7 +76,7 @@ async function mutate<T>(input:MutationInput,path:string,options:RequestInit):Pr
 }
 
 function dashboardMetrics(data:DashboardSummaryResponse,role?:UserRole) {
-  const required=role==='USER'?['total','active','expiring','pending']:role==='APPROVER'?['pending','emergency','avg_wait_hours','approved','rejected']:['total_assets','expiring','active_users','admin_users','approver_users','sod_conflicts','failed_jobs','email_reconciliation','departments'];
+  const required=role==='USER'?['total','active','expiring','pending']:role==='APPROVER'?['pending','emergency','avg_wait_hours','approved','rejected']:role==='CISO'?['total_assets','expiring']:['active_users','admin_users','approver_users','ciso_users','sod_conflicts','failed_jobs','email_reconciliation','departments'];
   if(!data?.metrics||(role&&(data.role!==role||required.some(key=>data.metrics[key]===undefined))))throw new ApiError('INVALID_DASHBOARD','Chưa nhận được số liệu đúng cho vai trò hiện tại. Hãy thử tải lại.',502);
   const metrics:Record<string,number>={};
   for(const [key,value] of Object.entries(data.metrics)){
@@ -248,6 +248,9 @@ export const api={
     }
   })}finally{if(generation===sessionGeneration)beginSession()}},
   async changePassword(currentPassword:string,newPassword:string){const generation=sessionGeneration;const result=await withSessionCookieLock(()=>generation===sessionGeneration,signal=>request('/auth/change-password',{method:'POST',body:JSON.stringify({currentPassword,newPassword}),signal},false));if(generation!==sessionGeneration)throw new DOMException('Session changed','AbortError');beginSession();endedSession(true);sessionBoundary=announceCookieSessionBoundary();return result},
+  emergencyRevoke(assetId: string, reason: string) {
+    return request<{requestId:string}>(`/assets/${encodeURIComponent(assetId)}/revoke`, {method:'POST',body:JSON.stringify({reason})});
+  },
   async assets(signal?:AbortSignal){return(await request<AssetResponse[]>('/assets',{signal})).map(mapAsset)},
   async assetDetail(id:string,signal?:AbortSignal){return mapAsset(await request<AssetResponse>(`/assets/${id}`,{signal}))},
   async assetPage(options:{page:number;pageSize:number;status?:string;search?:string;eligible?:boolean;ownedOnly?:boolean;approvalScope?:boolean},signal?:AbortSignal){const params=new URLSearchParams({page:String(options.page),pageSize:String(options.pageSize)});if(options.status)params.set('status',options.status);if(options.search)params.set('search',options.search);if(options.eligible)params.set('eligible','true');if(options.ownedOnly)params.set('ownedOnly','true');if(options.approvalScope)params.set('approvalScope','true');const result=await request<PageResponse<AssetResponse>>(`/assets?${params}`,{signal});return {...result,items:result.items.map(mapAsset)}},

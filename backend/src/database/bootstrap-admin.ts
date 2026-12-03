@@ -79,7 +79,7 @@ async function insertInitialAdmin(client: PoolClient, configuration: ReturnType<
     if (!departmentId) throw new BootstrapAdminError('BOOTSTRAP_DEPARTMENT_CONFLICT');
 
     await client.query(`INSERT INTO public.roles(code,name) VALUES
-      ('ADMIN','Quản trị bảo mật'), ('APPROVER','Người phê duyệt'), ('USER','Người dùng thông thường')
+      ('ADMIN','Quản trị hệ thống'), ('CISO','Giám đốc bảo mật'), ('APPROVER','Người phê duyệt'), ('USER','Người dùng thông thường')
       ON CONFLICT (code) DO NOTHING`);
     const users = await client.query<{ id: string }>(`
       INSERT INTO public.users(email,display_name,department_id,password_hash,must_change_password)

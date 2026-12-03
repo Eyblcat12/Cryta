@@ -8,7 +8,7 @@ export const mfaChallengePattern = /^[A-Za-z0-9_-]{43}$/;
 
 export function requiresMfa(roles: RoleCode[], enrolled: boolean, mustChangePassword: boolean) {
   return enrolled || (!mustChangePassword && process.env.MFA_REQUIRED === 'true' &&
-    (roles.includes('ADMIN') || roles.includes('APPROVER')));
+    (roles.includes('ADMIN') || roles.includes('CISO') || roles.includes('APPROVER')));
 }
 
 export function validateMfaEnvironment(env: NodeJS.ProcessEnv = process.env) {

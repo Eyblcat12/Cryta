@@ -3,13 +3,13 @@ import { workspaceSearch,workspaceSearchUrl } from './workspaceSearch';
 describe('contextual workspace search',()=>{
   it('searches the current supported page instead of changing to the role default',()=>{
     expect(workspaceSearch('users','ADMIN',['ADMIN']).path).toBe('/users');
-    expect(workspaceSearch('assets','ADMIN',['ADMIN']).path).toBe('/assets');
+    expect(workspaceSearch('assets','CISO',['CISO']).path).toBe('/assets');
     expect(workspaceSearch('assets','APPROVER',['APPROVER']).path).toBe('/assets');
     expect(workspaceSearch('requests','USER',['USER']).path).toBe('/requests');
     expect(workspaceSearch('approval-history','APPROVER',['APPROVER']).path).toBe('/approvals/history');
   });
   it('gives a specific fallback for pages without search and respects Admin SoD',()=>{
-    expect(workspaceSearch('policies','ADMIN',['ADMIN'])).toEqual({path:'/audit',label:'Tìm Audit Log'});
+    expect(workspaceSearch('policies','CISO',['CISO'])).toEqual({path:'/audit',label:'Tìm Audit Log'});
     expect(workspaceSearch('access','ADMIN',['ADMIN']).path).toBe('/users');
     expect(workspaceSearch('dashboard','APPROVER',['ADMIN','APPROVER']).path).toBe('/approvals/history');
   });

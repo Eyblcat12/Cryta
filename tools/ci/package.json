@@ -7,7 +7,7 @@
     "lint": "cd ../.. && eslint --config tools/ci/eslint.config.mjs --max-warnings 0 backend/src backend/test backend/vitest.smtp.config.ts frontend/src frontend/vite.config.ts"
   },
   "overrides": {
-    "minimatch": "11.0.1"
+    "minimatch": "11.0.10"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

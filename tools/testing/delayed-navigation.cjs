@@ -63,9 +63,9 @@ module.exports=async function delayedNavigation({test,sql,compose,newPage,uiLogi
    return{...(await completed(f,request,{sameShell:false})),blockedReadWaiters:waiting,oldOwnerAssetAbsent:true,newOwnerAssetPresent:true,finalPath:new URL(f.page.url()).pathname};
   });}finally{await f.context.close();}
  });
- await test('NAV-28 real delayed GET: switching ADMIN to USER discards the pending privileged asset read',async()=>{
-  const user=await createUser(['ADMIN','USER']);
-  const prior=expectStatus(await call('GET','/assets?pageSize=25',undefined,user.accessToken),200);assert(prior.items.some(x=>x.code==='KEY-DEV-001'));
+ await test('NAV-28 real delayed GET: switching CISO to USER discards the pending privileged asset read',async()=>{
+  const user=await createUser(['CISO','USER']);
+  const prior=expectStatus(await call('GET','/assets?pageSize=25&search=KEY-DEV-001',undefined,user.accessToken),200);assert(prior.items.some(x=>x.code==='KEY-DEV-001'));
   const f=await stage(user.email,changedPassword,'/policies');try{return await withAssetReadLock(async lock=>{
    const {request,waiting}=await startRead(f,lock);await f.page.locator('.role-switcher').click();await f.page.getByRole('menuitemradio',{name:/Nhân viên/}).click();await f.page.waitForURL(url=>url.pathname==='/dashboard');await f.page.getByRole('button',{name:'Vai trò hiện tại: Nhân viên',exact:true}).waitFor();
    await f.page.locator('.sidebar a[href="/assets"]').click();await f.page.getByRole('heading',{name:'Tài sản của tôi',exact:true,level:1}).waitFor();await lock.release();await f.page.locator('.table-shell[aria-busy="false"]').waitFor();await f.page.waitForLoadState('networkidle');

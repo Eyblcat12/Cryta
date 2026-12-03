@@ -73,7 +73,7 @@ async function main() {
       throw error;
     }
   }
-  const [user, approver, admin, other] = await Promise.all([email, 'it.manager@congty.com', 'admin@congty.com', 'kt.tran@congty.com'].map(login));
+  const [user, approver, ciso, other] = await Promise.all([email, 'it.manager@congty.com', 'ciso@congty.com', 'kt.tran@congty.com'].map(login));
   const assetFilter = { ownedOnly: 'true' };
   let csvId;
   try {
@@ -88,7 +88,7 @@ async function main() {
       assert.equal(scoped.total, requests.total);
       assert.deepEqual(scoped.scope, { mode: 'DEPARTMENTS', departments: [it] });
       assert.ok(requests.items.every(row => row.departmentId === it));
-      await data(await preview(approver, 'AUDIT', {}), 403, 'Audit requires Security Admin');
+      await data(await preview(approver, 'AUDIT', {}), 403, 'Audit requires CISO');
       await data(await preview(user, 'ASSETS', { pageSize: '1000' }), 400, 'Server-owned pagination');
       const empty = await data(await preview(user, 'ASSETS', { search: 'nothing-x04-fixture-matches' }));
       assert.equal(empty.total, 0);
@@ -127,10 +127,10 @@ async function main() {
       sql(`INSERT INTO audit_logs (actor_type,action,entity_type,entity_id,outcome,metadata)
         SELECT 'SYSTEM','${marker}','USER','fixture-'||i,'SUCCESS','{"sensitiveMarker":"PRIVATE_EXPORT_FIXTURE"}'::jsonb
         FROM generate_series(1,54) i`);
-      const job = await data(await create(admin, 'AUDIT', 'PDF', { action: marker }), 202);
-      const report = await ready(admin, 'AUDIT', job.id);
+      const job = await data(await create(ciso, 'AUDIT', 'PDF', { action: marker }), 202);
+      const report = await ready(ciso, 'AUDIT', job.id);
       assert.equal(report.rowCount, 54);
-      const response = await file(admin, job.id);
+      const response = await file(ciso, job.id);
       assert.equal(response.status, 200);
       assert.match(response.headers.get('content-disposition'), /attachment; filename="crypta-audit-.*\.pdf"/);
       const bytes = Buffer.from(await response.arrayBuffer());
