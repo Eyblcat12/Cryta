@@ -164,8 +164,8 @@ async function main(options) {
       AS $$ SELECT current_setting('crypta.expiry_test_now')::timestamptz $$`);
     await pool.query("INSERT INTO departments(id,code,name) VALUES($1,'EXPIRY_TEST','Expiry isolated integration')", [department]);
     for (const [userId, role] of [[owner, 'USER'], [approver, 'APPROVER'], [ciso, 'CISO']]) {
-      const roleId = id();
-      await pool.query('INSERT INTO roles(id,code,name) VALUES($1,$2,$2)', [roleId, role]);
+      await pool.query('INSERT INTO roles(code,name) VALUES($1,$1) ON CONFLICT (code) DO NOTHING', [role]);
+      const roleId = (await pool.query('SELECT id FROM roles WHERE code=$1', [role])).rows[0].id;
       await pool.query(`INSERT INTO users(id,department_id,email,password_hash,display_name)
         VALUES($1,$2,$3,'not-a-login-credential',$4)`, [userId, department, `${role.toLowerCase()}@expiry.example.test`, `Expiry ${role}`]);
       await pool.query('INSERT INTO user_roles(user_id,role_id) VALUES($1,$2)', [userId, roleId]);
