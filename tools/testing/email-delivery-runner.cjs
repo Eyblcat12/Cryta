@@ -18,7 +18,7 @@ async function main(options) {
   const { CryptoProviderService } = require('/app/dist/jobs/crypto-provider.service');
   const pool = new Pool({ connectionString: url.href, max: 6, statement_timeout: 10000 });
   const sql = (query, values) => pool.query(query, values), id = () => crypto.randomUUID();
-  const department = id(), owner = id(), otherOwner = id(), policy = id(), policyVersion = id();
+  const department = id(), owner = id(), otherOwner = id(), ciso = id(), policy = id(), policyVersion = id();
   const notifications = new NotificationsService(pool), provider = new CryptoProviderService();
   const results = [], report = { database: options.database, fixtureOnly: false, provider: 'MOCK', smtpEnabled: false,
     loopbackSmtp: true, externalSmtp: false, plannedTotal: 20, results, compiledServiceHashes: Object.fromEntries([
@@ -82,10 +82,12 @@ async function main(options) {
     await new MigrationService(pool).applyPending();
     await sql("INSERT INTO departments(id,code,name) VALUES($1,'EMAIL_TEST','Email test')", [department]);
     await sql(`INSERT INTO users(id,department_id,email,password_hash,display_name) VALUES
-      ($1,$3,'first@example.invalid','not-a-login-credential','Nguyễn A <img src=x onerror=alert(1)>'),
-      ($2,$3,'second@example.invalid','not-a-login-credential','Trần B')`, [owner, otherOwner, department]);
+      ($1,$4,'first@example.invalid','not-a-login-credential','Nguyễn A <img src=x onerror=alert(1)>'),
+      ($2,$4,'second@example.invalid','not-a-login-credential','Trần B'),
+      ($3,$4,'ciso@example.invalid','not-a-login-credential','Fixture CISO')`, [owner, otherOwner, ciso, department]);
     const adminRole=id();await sql("INSERT INTO roles(id,code,name) VALUES($1,'ADMIN','Fixture Admin')",[adminRole]);
     await sql('INSERT INTO user_roles(user_id,role_id) VALUES($1,$2)',[otherOwner,adminRole]);
+    await sql(`INSERT INTO user_roles(user_id,role_id) SELECT $1,id FROM roles WHERE code='CISO'`,[ciso]);
     await sql("INSERT INTO policies(id,code,name) VALUES($1,'EMAIL_TEST','Email test')", [policy]);
     await sql(`INSERT INTO policy_versions(id,policy_id,version,configuration) VALUES($1,$2,1,'{"algorithm":"RSA","minimum_key_size":2048,"maximum_validity_days":90}')`, [policyVersion, policy]);
     for (const type of ['CREATE', 'RENEW', 'REVOKE']) await test(`${type} completion enqueues exactly one owner result per channel in the worker transaction`, async () => {
@@ -132,11 +134,15 @@ async function main(options) {
     await sql("INSERT INTO users(id,department_id,email,password_hash,display_name) VALUES($1,$2,'approver@example.invalid','fixture','Fixture Approver')",[recipient,department]);
     await sql("INSERT INTO roles(id,code,name) VALUES($1,'APPROVER','Fixture Approver')",[approverRole]);
     await sql('INSERT INTO user_roles(user_id,role_id) VALUES($1,$2)',[recipient,approverRole]);
-    const grantScope = () => sql('INSERT INTO approver_scopes(user_id,department_id) VALUES($1,$2)',[recipient,department]);
+    const grantScope = () => sql('INSERT INTO approver_scopes(user_id,department_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[recipient,department]);
     await grantScope();
     await test('all nine operational notification types reach loopback SMTP with isolated recipients and correct links', async () => {
       await reset(); captured.length = 0; const request = await approved(), asset = await target();
-      for (const [index, type] of notificationTypes.entries()) await sql('INSERT INTO notifications(recipient_id,request_id,asset_id,type,channel,deduplication_key) VALUES($1,$2,$3,$4,\'EMAIL\',$5)', [type === 'REQUEST_SUBMITTED' ? recipient : index % 2 ? otherOwner : owner, type.startsWith('REQUEST_') ? request : null, type.startsWith('ASSET_') ? asset : null, type, id()]);
+      for (const [index, type] of notificationTypes.entries()) {
+        const destination = type === 'REQUEST_SUBMITTED' ? recipient
+          : index % 2 ? (type.startsWith('ASSET_') ? ciso : otherOwner) : owner;
+        await sql('INSERT INTO notifications(recipient_id,request_id,asset_id,type,channel,deduplication_key) VALUES($1,$2,$3,$4,\'EMAIL\',$5)', [destination, type.startsWith('REQUEST_') ? request : null, type.startsWith('ASSET_') ? asset : null, type, id()]);
+      }
       const worker = mailWorker(); await worker.processBatch(); assert.equal(captured.length, notificationTypes.length);
       for (const mail of captured) {
         assert.ok(mail.html.includes(process.env.APP_URL)); assert.ok(mail.text.includes('(Asia/Ho_Chi_Minh)')); assert.ok(!mail.html.includes('<img'));
@@ -158,6 +164,8 @@ async function main(options) {
     await test('A former scoped Approver receives no queued expiry email or restricted notification metadata',async()=>{
       await reset();captured.length=0;const asset=await target();
       await notifications.enqueueAsset(pool,asset,'ASSET_EXPIRING','7-days');
+      const recipients = (await sql("SELECT DISTINCT recipient_id FROM notifications WHERE asset_id=$1",[asset])).rows.map(row => row.recipient_id);
+      assert.deepEqual(recipients.sort(), [owner, ciso, recipient].sort());
       assert.equal((await sql("SELECT count(*)::int AS n FROM notifications WHERE asset_id=$1",[asset])).rows[0].n,6);
       const worker=mailWorker();await worker.processBatch();assert.equal(captured.length,3);
       assert(captured.some(mail=>mail.to==='approver@example.invalid'));
